@@ -37,22 +37,19 @@
     if (!cards.length) return `<div class="reliability-empty">当日真实比赛快照未挂接</div>`;
     return cards.map((row) => {
       const had = row.had || {};
-      const hhad = row.hhad || {};
-      const handicap = hhad.line == null ? null : Number(hhad.line);
-      const signed = handicap != null && Number.isFinite(handicap) ? ((handicap > 0 ? "+" : "") + handicap) : null;
-      const handicapPicks = (hhad.pick_labels || []).map(label => signed && label.endsWith("(" + signed + ")") ? label.slice(0, -(signed.length + 2)) : label).join(" ") || "让球选项未知";
+      const ttg = row.ttg || {};
       const hadBody = had.status === "unknown"
         ? `<p>胜平负：未知 · ${had.reason || "缺玩法或概率"}</p>`
         : `<p class="reliability-pick-row"><span><span class="reliability-pick-label">方向</span>${(had.pick_labels || []).map(label => ({ "主胜": "胜", "客胜": "负", "平": "平" }[label] || label)).join(" ") || "选项未知"}</span><strong>${pct(had.p)}</strong></p>`;
-      const hhadBody = hhad.status === "unknown"
-        ? `<p>让球：未知 · ${hhad.reason || "缺玩法、让球线或概率"}</p>`
-        : `<p class="reliability-pick-row"><span><span class="reliability-pick-label">让球${signed == null ? "（未知）" : "（" + signed + "）"}</span>${handicapPicks}</span><strong>${pct(hhad.p)}</strong></p>`;
+      const ttgBody = ttg.status === "observation"
+        ? `<p class="reliability-pick-row"><span><span class="reliability-pick-label">进球数</span>${(ttg.pick_labels || []).join("–")}球</span><strong>${pct(ttg.p)}</strong></p>`
+        : `<p>进球数：未知 · ${ttg.reason || "缺同一冻结概率"}</p>`;
       const identityNote = row.api_fixture_id ? "身份已核" : "API身份未知";
       return `<details class="reliability-event reliability-current-card reliability-row-fold">
         <summary title="展开数据详情"><div class="reliability-row-main"><div class="reliability-match-header"><b title="方向以主队为准">${row.match_no || ""} ${row.home || ""} vs ${row.away || ""}</b>
         <span class="reliability-status">${row.status === "unknown" ? "观察/未达验收" : (row.reliability_status || "观察/未达验收")}</span></div>
-        ${hadBody}${hhadBody}</div><i class="reliability-row-chevron" aria-hidden="true">›</i></summary>
-        <div class="reliability-fold-body"><h4>数据详情</h4><p>${row.league || ""} · 开球 ${row.kickoff || "未知"} · ${identityNote}</p><p>胜平负：${quoteLine(row.had_quotes)}</p><p>让球：${quoteLine(row.hhad_quotes)}</p><p>报价时点 ${row.quote_at || "未知"} · 官方ID ${row.official_match_id || "未知"} · API ${row.api_fixture_id || "未知"}</p><p>参考报价；样本及校准见历史研究。</p></div>
+        ${hadBody}${ttgBody}</div><i class="reliability-row-chevron" aria-hidden="true">›</i></summary>
+        <div class="reliability-fold-body"><h4>数据详情</h4><p>${row.league || ""} · 开球 ${row.kickoff || "未知"} · ${identityNote}</p><p>胜平负：${quoteLine(row.had_quotes)}</p><p>恰好2球 ${pct(ttg.p2)} · 恰好3球 ${pct(ttg.p3)} · 仅同场观察</p><p>报价时点 ${row.quote_at || "未知"} · 官方ID ${row.official_match_id || "未知"} · API ${row.api_fixture_id || "未知"}</p><p>参考报价；样本及校准见历史研究。</p></div>
       </details>`;
     }).join("");
   }
@@ -68,7 +65,7 @@
       card("市场排平全量", statsLine(all) + `<p class="reliability-status">${statusText[all.status] || all.status || "观察"}</p>`),
       card("市场排平≥80%", statsLine(ge80) + `<p>${ge80.note || ""}</p><p class="reliability-status">${statusText[ge80.status] || "观察"}</p>`),
     ];
-    const eventBlocks = Object.entries(v5).map(([eventId, block]) => {
+    const eventBlocks = Object.entries(v5).filter(([eventId])=>!eventId.startsWith("hhad")).map(([eventId, block]) => {
       const label = ({
         had_single: "胜平负单向", had_double: "胜平负双向", non_draw: "排平",
         hhad_single: "让球单向", hhad_double: "让球双向", ttg_2: "进球两档",
@@ -124,24 +121,11 @@
   }
 
   function renderCurrentGroups(current) {
-    const empty = `<div class="reliability-empty">已验证可靠组：空。${current?.verified_empty_reason || "没有足够验证，不能标可靠或给出购票建议。"}</div>`;
-    const block = ((current || {}).groups || {})["2"] || {};
-    const mixed = block.observation_mixed_or_had || [];
-    const hhad = block.observation_hhad || [];
-    const more = [3, 4, 5].flatMap((legs) => ((((current || {}).groups || {})[String(legs)] || {}).observation_mixed_or_had || []).slice(0, 4));
-    const rejected = (block.rejected || []).filter((row) => row.reason === "parlay_requires_at_least_one_single").slice(0, 8);
-    const mixedBody = renderComboRows(mixed.concat(more));
-    const hhadBody = renderComboRows(hhad);
-    const rejectedBody = rejected.map((row) =>
-      `<div class="reliability-event">${row.day} · ${(row.teams || []).join(" + ")} · 宽度 ${(row.widths || []).join("×")} · 拒绝：两场禁止2×2 / 须至少一场单选</div>`
-    ).join("");
-    if (!mixedBody && !hhadBody) {
-      return empty + `<div class="reliability-empty">当日观察组合为空：缺玩法、概率或合法宽度时不编造组合。</div>` + (rejectedBody ? fold("已拒绝的观察配对", rejectedBody) : "");
-    }
-    return empty +
-      `<h3>当日观察组合 · 真实球队、玩法、选项与参考SP</h3>` + (mixedBody || `<div class="reliability-empty">当日普通/混合观察组合为空</div>`) +
-      fold("官方让球观察组合", hhadBody || `<div class="reliability-empty">当日让球观察组合为空</div>`) +
-      (rejectedBody ? fold("已拒绝的观察配对", rejectedBody) : "");
+    const empty = `<div class="reliability-empty">已验证可靠组：空。${current?.verified_empty_reason || "没有足够验证。"}</div>`;
+    const rows=[2,3,4,5].flatMap((n)=>(((current||{}).groups||{})[String(n)]||{}).observation_had_or_ttg||[]);
+    const body=renderComboRows(rows.filter(r=>(r.legs||[]).every(l=>l.play==="had"||l.play==="ttg")));
+    return empty+`<h3>当日观察组合 · 胜平负 / 进球数</h3>`+(body||'<div class="reliability-empty">当日观察组合为空</div>')+
+      '<p class="reliability-note">原方向观察组保留；总进球组合待独立研究与真实验收，暂无新组。</p>';
   }
 
   function renderGroup(data) {

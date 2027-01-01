@@ -150,19 +150,17 @@ function listingReason(r,on,pick) {
 // The homepage is a pre-match recommendation view, even for archived issue days.
 function homeRowOdds(row) {
   const odds={...row.odds};
-  // Ranked and unranked rows use the same verified official handicap pool.
-  const hhad=row.lottery_pools?.hhad;
-  if(hhad && Number.isFinite(Number(row.handicap)) && row.handicap!=null &&
-      Number(hhad.line)===Number(row.handicap) && Array.isArray(hhad.prices) &&
-      hhad.prices.length===3 && hhad.prices.every(v=>Number.isFinite(Number(v))&&Number(v)>1))
-    [odds.handicap_home,odds.handicap_draw,odds.handicap_away]=hhad.prices;
-  const fields=[["主","home"],["平","draw"],["客","away"],["让胜","handicap_home"],["让平","handicap_draw"],["让负","handicap_away"]];
+  const fields=[["主","home"],["平","draw"],["客","away"]];
   const valid=key=>Number.isFinite(Number(odds[key]))&&Number(odds[key])>1;
-  const render=arr=>arr.map(([label,key])=>`<span>${label} <b>${valid(key)?Number(odds[key]).toFixed(2):"—"}</b></span>`).join("");
-  const ordinary=fields.slice(0,3),line=fields.slice(3);
-  const main=ordinary.some(([,k])=>valid(k))?render(ordinary):"胜平负赔率待补";
-  const handicap=line.some(([,k])=>valid(k))?`<span class="home-odds-split">/</span><span class="home-odds-part home-odds-line">${render(line)}</span>`:"";
-  return `<span class="home-row-odds"><span class="home-odds-part home-odds-main">${main}</span>${handicap}</span>`;
+  const main=fields.some(([,k])=>valid(k))?fields.map(([label,key])=>`<span>${label} <b>${valid(key)?Number(odds[key]).toFixed(2):"—"}</b></span>`).join(""):"胜平负赔率待补";
+  return `<span class="home-row-odds"><span class="home-odds-part home-odds-main">${main}</span></span>`;
+}
+function homeGoalLabel(row) {
+  const related=(board.goal_fixtures||[]).find(m=>issueKey(m)===issueKey(row) && String(m.official_match_id)===String(row.official_match_id));
+  const a=related?.analysis?.totals?related.analysis:row.analysis;
+  const n=a?.span, p=a?.span_pct;
+  if(!a?.totals || !Number.isInteger(n) || n<0 || n>6 || typeof p!=="number" || !Number.isFinite(p) || p<0 || p>100) return null;
+  return {label:n+"–"+(n===6?"7+":n+1)+"球",pct:p.toFixed(1)};
 }
 function homeLiveDirections(row,pick) {
   const bits=[];
@@ -177,16 +175,8 @@ function homeLiveDirections(row,pick) {
   const dual=recordedDual.length===2?recordedDual:modelDirs.slice(0,2);
   if(single) bits.push('<b class="rec-mark">单选 '+safeName(single)+'</b>');
   if(dual.length===2) bits.push('<span class="dual rec-mark">双选 '+safeName(dual.join(" / "))+'</span>');
-  const related=(board.goal_fixtures||[]).find(m=>issueKey(m)===issueKey(row));
-  const line=row.line_fallback || related?.line_tip || row.line_tip;
-  const labels=["让胜","让平","让负"];
-  const value=Number(line?.value);
-  const direction=labels[line?.pick];
-  if(line && direction && Number.isFinite(value) && value===Number(row.handicap)){
-    const signed=value>0?"+"+value:String(value);
-    const ranked=Boolean(related?.line_ranked||row.line_fallback?.ranked);
-    bits.push('<span class="home-line-direction rec-mark">让球 '+safeName(signed)+' '+direction+'</span>');
-  }
+  const goal=homeGoalLabel(row);
+  if(goal) bits.push('<span class="home-line-direction home-goal-direction rec-mark">进球数 '+safeName(goal.label)+'</span>');
   return bits.join("")||"暂无赛前推荐";
 }
 function homeGradeBadge(r,on,rankVisible=true) {
@@ -212,14 +202,14 @@ function fixtureLine(r,on,rankVisible=true) {
   const other = ["主胜","平","客胜"].find(name=>!(r.pick||[]).includes(name));
   const stats = on && pick ? `<span class="core-stats">基础 ${r.model_points?.[pick]??"—"}%　外部市场 ${r.external_market_points?.[pick]??"—"}%　${other||""} ${r.points?.[other]??"—"}%</span>` : "";
 
-  const handicap = odds.handicap_home ? `让球（${r.handicap||""}） ${odds.handicap_home} / ${odds.handicap_draw} / ${odds.handicap_away}` : "";
+  const goal = homeGoalLabel(r);
 
   const choices = r.archived ? briefReview(r,[0,1,2],true) : homeLiveDirections(r,pick)+(r.stalePublic?"<span>上次有效推测 · 待刷新</span>":"");
   const originalDetail=r.archived ? "" : r.line_fallback
-    ? `让球 ${fallback.value} · ${safeName(pick||"待定")} ${fallback.rate??"—"}% · 保本 ${fallback.threshold??"—"}%`
+    ? "其他玩法原榜，普通方向与进球区间见本卡"
     : `单选 ${safeName(pick||"待定")} ${r.single_rate!=null?r.single_rate+"%":"—"}　双选 ${safeName((r.pick||[]).join(" / ")||"待定")} ${r.dual_rate!=null?r.dual_rate+"%":"—"}`;
 
-  const reason = fallback?.reason || listingReason(r,on,pick);
+  const reason = fallback ? "原榜来自其他玩法，原评级保留，详情见对应专页" : listingReason(r,on,pick);
   const info = r.reason || [r.context,r.injury,r.weather,r.lineup].filter(Boolean).join("。") || "暂无详细资料";
   const probs = fallback ? "" :
     r.pick?.length ? ["主胜","平","客胜"].map(name=>`${name} ${r.points?.[name]??"—"}%`).join("　") : "";
@@ -233,7 +223,7 @@ function fixtureLine(r,on,rankVisible=true) {
       <p>开赛 ${r.kickoff}　${rankVisible?(on?"上榜":"未上榜"):"历史场次"}${r.confidence!=null?"　综合 "+r.confidence+" 分":r.home_rank_score!=null&&Number.isFinite(Number(r.home_rank_score))?"　显示评分 "+Math.round((Number(r.home_rank_score)+10)*5)+"分（原方向排序分 "+Number(r.home_rank_score).toFixed(1)+"，非概率）":""}</p>
       ${rankVisible?`<p><b>${on?"上榜原因":"未上榜原因"}</b>　${r.archived?fallback?.reason||r.why_out||r.reason||"当时未保存理由":reason}</p>`:""}
       ${r.archived?"":probs?"<p><b>胜平负概率</b>　"+safeName(probs)+"</p>":""}
-      ${r.archived?"":`<p>${originalDetail}</p>${oddsLine(r)}${handicap?`<p>${handicap}</p>`:""}${riskLine(r)}${predictionDetail(r)}${drawBadge}${singleBadge}${whyDrop(r)}`}
+      ${r.archived?"":`<p>${originalDetail}</p>${oddsLine(r)}${goal?`<p><b>进球数</b>　${safeName(goal.label)} · ${goal.pct}%</p>`:""}${riskLine(r,false)}${predictionDetail(r)}${drawBadge}${singleBadge}${whyDrop(r)}`}
     </div>
   </details>`;
 }
@@ -1673,9 +1663,9 @@ function handicapHint(row){
   const unclear=gap<10||!agrees||p[top]<45;
   return `让球 ${row.handicap} · ${leader} ${p[top]}%　${unclear?"分歧或优势小 · 观察":"模型与盘口同向"}`;
 }
-function riskLine(r){
+function riskLine(r,showHandicap=true){
   const pair=r.seven?.tags?r.seven:board.comparison?.recent?.find(x=>x.api_fixture_id===r.api_fixture_id);
-  const hint=handicapHint(r);
+  const hint=showHandicap?handicapHint(r):"";
   const risks=[];
   if(r.analysis?.draw_alert||pair?.tags?.includes("防平")) risks.push("留意平局");
   if(pair?.tags?.includes("报价分歧"))risks.push("报价分歧");
