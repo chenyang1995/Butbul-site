@@ -51,7 +51,7 @@ function validNorthPublicResults(data,fixtures,now=Date.now()){
   const at=Date.parse(r.observed_at),kick=Date.parse(r.kickoff);
   if(!Number.isFinite(at)||!Number.isFinite(kick)||at>now||at<kick+90*60*1000) return null;
   const sources=r.sources.filter(x=>{try{const u=new URL(x);return u.protocol==="https:"&&!u.username&&!u.password&&(!u.port||u.port==="443")}catch{return false}});
-  const domains=new Set(sources.map(x=>{const host=new URL(x).hostname.toLowerCase();return ["dongqiudi.com","500.com","sporttery.cn","bjlot.com.cn"].find(d=>host===d||host.endsWith("."+d))}).filter(Boolean));
+  const domains=new Set(sources.map(x=>{const host=new URL(x).hostname.toLowerCase();return ["dongqiudi.com","500.com","sporttery.cn","bjlot.com.cn","footballwebpages.co.uk","besoccer.com"].find(d=>host===d||host.endsWith("."+d))}).filter(Boolean));
   if(sources.length!==r.sources.length||domains.size<2)return null;
   const f=rows.filter(f=>["issue","no","date","home","away","kickoff"].every(k=>f[k]===r[k]));
   if(f.length!==1||f[0].status==="void")return null;
@@ -538,7 +538,7 @@ function acceptNorthSnapshot(next,force){
  const previousView=[currentDate,manualNorthDate,renderedDay,renderedPhases,lastSearch,pendingInitialScroll,renderedAllFinished,bdSize];
  const matches=$("bdMatches");
  const previousScroll=matches.scrollTop;
- const changed=!doc||doc.board.snapshot_id!==next.board.snapshot_id;
+ const changed=!doc||doc.board.snapshot_id!==next.board.snapshot_id||JSON.stringify(doc.publicResults)!==JSON.stringify(next.publicResults);
  renderSnapshot(()=>{
   doc=next;
   if(changed||force)render();
