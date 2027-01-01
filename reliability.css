@@ -1,0 +1,39 @@
+.reliability-page{max-width:1800px;margin:0 auto;padding:28px 22px 40px}
+.reliability-note,.reliability-disclaimer{color:var(--soft);font-size:13px;line-height:1.5}
+.reliability-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+.reliability-card,.reliability-event{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.reliability-card b,.reliability-event b{color:var(--gold)}
+.reliability-status{display:inline-block;margin-left:6px;color:var(--soft);font-size:12px}
+.reliability-empty{padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--soft)}
+.reliability-event details{margin-top:6px}
+#reliabilityResearchPanel{margin:12px 0 18px}
+.reliability-current-list,.reliability-combo{display:grid;gap:10px;margin:12px 0}
+.reliability-current-card p,.reliability-combo p,.reliability-combo div{margin:4px 0;line-height:1.45}
+@media(max-width:960px){
+  .reliability-page{padding:14px 12px 96px}
+  body .nav button{width:40px;min-height:40px}
+}
+
+.reliability-fold{margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--soft)}
+.reliability-fold summary{cursor:pointer;list-style:none;padding:10px 12px;font-size:13px;display:flex;align-items:center;justify-content:space-between;color:var(--soft)}
+.reliability-fold summary::-webkit-details-marker{display:none}
+.reliability-fold summary::after{content:"⌄";font-size:16px;color:var(--gold)}
+.reliability-fold[open] summary::after{content:"⌃"}
+.reliability-fold-body{padding:0 12px 10px;overflow-wrap:anywhere;font-size:13px}
+.reliability-current-card,.reliability-combo{gap:4px}
+@media(max-width:960px){.reliability-fold summary{min-height:40px;box-sizing:border-box}.reliability-card,.reliability-event{padding:10px 12px}}
+
+/* 100.2 23:32: compact team card only */
+.reliability-match-header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-bottom:5px}
+.reliability-match-header .reliability-status{margin:0;white-space:nowrap}
+.reliability-current-card .reliability-pick-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:3px 0;line-height:1.4}
+.reliability-pick-row strong{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.reliability-current-card .reliability-fold{margin:6px 0 0}
+.reliability-current-card .reliability-fold summary{padding:7px 10px;min-height:34px;box-sizing:border-box}
+
+.reliability-pick-label{display:inline-block;min-width:82px;margin-right:8px;color:var(--soft);font-weight:500}
+
+.reliability-combo{gap:5px;margin:10px 0;padding:10px 12px}
+.reliability-combo>b{line-height:1.5;display:block}
+.reliability-combo>.reliability-fold{margin:3px 0 0}
+.reliability-combo>.reliability-fold summary{padding:7px 10px;min-height:34px;box-sizing:border-box}

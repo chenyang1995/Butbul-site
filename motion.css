@@ -1,0 +1,69 @@
+/* CSS transitions work even on browsers without Web Animations API. */
+@keyframes mp-page-fade{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:none}
+}
+@keyframes mp-page-slide{
+  from{opacity:.25;transform:translateX(var(--mp-travel,36px))}
+  to{opacity:1;transform:none}
+}
+@keyframes mp-page-scale{
+  from{opacity:.12;transform:scale(.94)}
+  to{opacity:1;transform:none}
+}
+@keyframes mp-press{
+  0%{transform:scale(.94);filter:brightness(.86)}
+  100%{transform:none;filter:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  button:not(:disabled), summary, .desk-link{
+    transition:transform 145ms ease-out,filter 145ms ease-out;
+    touch-action:manipulation;
+  }
+  button:not(:disabled):active,.desk-link:active{transform:scale(.94);filter:brightness(.88)}
+  summary:active{filter:brightness(.90)}
+  .mp-pressed{animation:mp-press 220ms ease-out}
+  .mp-page-enter{transform-origin:center top;animation-duration:380ms;animation-timing-function:cubic-bezier(.22,.75,.2,1);animation-fill-mode:both;will-change:transform,opacity}
+  .mp-page-enter[data-mp-motion="fade"]{animation-name:mp-page-fade}
+  .mp-page-enter[data-mp-motion="slide"]{animation-name:mp-page-slide}
+  .mp-page-enter[data-mp-motion="scale"]{animation-name:mp-page-scale}
+}
+@media (prefers-reduced-motion:reduce){
+  button,summary,.desk-link{transition:none!important}
+  .mp-page-enter,.mp-pressed{animation:none!important;will-change:auto}
+}
+
+@keyframes mp-date-slide{from{opacity:.15;transform:translateX(var(--mp-date-travel,28px))}to{opacity:1;transform:none}}
+@keyframes mp-swipe-return{from{transform:translateX(var(--mp-drag-x,0px))}to{transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .mp-date-enter{animation:mp-date-slide 330ms cubic-bezier(.2,.72,.2,1) both}
+ .mp-swipe-drag{transform:translateX(var(--mp-drag-x,0px));transition:none!important;will-change:transform}
+ .mp-swipe-return{animation:mp-swipe-return 180ms ease-out}
+}
+@media(max-width:740px) and (prefers-reduced-motion:no-preference){
+ .mp-page-enter{animation-duration:460ms;animation-timing-function:cubic-bezier(.22,.75,.2,1)}
+ @keyframes mp-page-fade{from{opacity:.08;transform:translateY(20px)}to{opacity:1;transform:none}}
+ @keyframes mp-page-scale{from{opacity:.13;transform:scale(.90)}to{opacity:1;transform:none}}
+ .mp-page-enter[data-mp-motion="slide"]{animation-duration:410ms}
+}
+@media(prefers-reduced-motion:reduce){.mp-date-enter,.mp-swipe-return{animation:none!important}.mp-swipe-drag{transform:none!important}}
+@media(max-width:740px){html{overflow-x:hidden}@supports(overflow:clip){html{overflow-x:clip}}}
+
+/* Allow vertical scrolling and pinch zoom while leaving left/right gestures
+   to the page on touch browsers, rather than to their horizontal pan handler. */
+@media (any-pointer:coarse), (max-width:960px){
+  #homePage,#historyPage,#reliabilityPage,#scoresPage,#beidanPage,#simulationPage,#secondaryCalendarBar{
+    touch-action:pan-y pinch-zoom;
+  }
+}
+/* Opt-in is persisted per website and never changes the OS setting. */
+@media(prefers-reduced-motion:reduce){
+ html[data-full-motion="true"] .mp-page-enter{animation-duration:510ms!important;animation-timing-function:cubic-bezier(.22,.75,.2,1);animation-fill-mode:both;will-change:transform,opacity}
+ html[data-full-motion="true"] .mp-page-enter[data-mp-motion="fade"]{animation-name:mp-page-fade!important;animation-duration:510ms!important}
+ html[data-full-motion="true"] .mp-page-enter[data-mp-motion="slide"]{animation-name:mp-page-slide!important;animation-duration:480ms!important}
+ html[data-full-motion="true"] .mp-page-enter[data-mp-motion="scale"]{animation-name:mp-page-scale!important;animation-duration:510ms!important}
+ html[data-full-motion="true"] .mp-date-enter{animation:mp-date-slide 330ms cubic-bezier(.2,.72,.2,1) both!important}
+ html[data-full-motion="true"] .mp-swipe-return{animation:mp-swipe-return 180ms ease-out!important}
+ html[data-full-motion="true"] .mp-swipe-drag{transform:translateX(var(--mp-drag-x,0px))!important;transition:none!important}
+ html[data-full-motion="true"] .mp-pressed{animation:mp-press 220ms ease-out!important}
+}
