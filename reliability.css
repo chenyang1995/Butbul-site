@@ -37,3 +37,15 @@
 .reliability-combo>b{line-height:1.5;display:block}
 .reliability-combo>.reliability-fold{margin:3px 0 0}
 .reliability-combo>.reliability-fold summary{padding:7px 10px;min-height:34px;box-sizing:border-box}
+
+/* Owner 00:27: match compact homepage typography in the reliability tab only. */
+#reliabilityPage .section-title{font-size:18px}
+#reliabilityPage h3{font-size:15px;line-height:1.35;margin:12px 0 8px}
+#reliabilityPage .reliability-note,#reliabilityPage .reliability-disclaimer{font-size:12px}
+#reliabilityPage .reliability-match-header>b,#reliabilityPage .reliability-combo>b{font-size:14px;line-height:1.4}
+#reliabilityPage .reliability-current-card .reliability-pick-row,#reliabilityPage .reliability-combo .reliability-pick-row{font-size:13px;line-height:1.35}
+#reliabilityPage .reliability-status{font-size:11px}
+#reliabilityPage .reliability-current-card,#reliabilityPage .reliability-combo{padding:8px 10px;gap:3px;margin:7px 0}
+#reliabilityPage .reliability-current-list{gap:5px;margin:8px 0}
+#reliabilityPage .reliability-fold summary{font-size:12px;min-height:32px;padding:6px 9px}
+#reliabilityPage .reliability-combo .reliability-pick-row{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px}

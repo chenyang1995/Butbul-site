@@ -214,7 +214,7 @@ function fixtureLine(r,on,rankVisible=true) {
 
   const handicap = odds.handicap_home ? `让球（${r.handicap||""}） ${odds.handicap_home} / ${odds.handicap_draw} / ${odds.handicap_away}` : "";
 
-  const choices = r.archived ? briefReview(r,[0,1,2],true) : homeLiveDirections(r,pick);
+  const choices = r.archived ? briefReview(r,[0,1,2],true) : homeLiveDirections(r,pick)+(r.stalePublic?"<span>上次有效推测 · 待刷新</span>":"");
   const originalDetail=r.archived ? "" : r.line_fallback
     ? `让球 ${fallback.value} · ${safeName(pick||"待定")} ${fallback.rate??"—"}% · 保本 ${fallback.threshold??"—"}%`
     : `单选 ${safeName(pick||"待定")} ${r.single_rate!=null?r.single_rate+"%":"—"}　双选 ${safeName((r.pick||[]).join(" / ")||"待定")} ${r.dual_rate!=null?r.dual_rate+"%":"—"}`;
@@ -233,7 +233,7 @@ function fixtureLine(r,on,rankVisible=true) {
       <p>开赛 ${r.kickoff}　${rankVisible?(on?"上榜":"未上榜"):"历史场次"}${r.confidence!=null?"　综合 "+r.confidence+" 分":r.home_rank_score!=null&&Number.isFinite(Number(r.home_rank_score))?"　显示评分 "+Math.round((Number(r.home_rank_score)+10)*5)+"分（原方向排序分 "+Number(r.home_rank_score).toFixed(1)+"，非概率）":""}</p>
       ${rankVisible?`<p><b>${on?"上榜原因":"未上榜原因"}</b>　${r.archived?fallback?.reason||r.why_out||r.reason||"当时未保存理由":reason}</p>`:""}
       ${r.archived?"":probs?"<p><b>胜平负概率</b>　"+safeName(probs)+"</p>":""}
-      ${r.archived?"":`<p>${originalDetail}</p>${oddsLine(r)}${handicap?`<p>${handicap}</p>`:""}${riskLine(r)}${predictionDetail(r)}${drawBadge}${singleBadge}${on?listedGoalDetail(r):""}${whyDrop(r)}`}
+      ${r.archived?"":`<p>${originalDetail}</p>${oddsLine(r)}${handicap?`<p>${handicap}</p>`:""}${riskLine(r)}${predictionDetail(r)}${drawBadge}${singleBadge}${whyDrop(r)}`}
     </div>
   </details>`;
 }
@@ -436,6 +436,10 @@ function publishedScheduleLine(row){
   const detail='<p>开赛 '+safeName(row.kickoff)+'　'+safeName(row.league||"")+'</p><p>赛程已公布，开售后显示赔率与预测。</p>';
   return `<details class="fixture compact schedule-preview" data-match="${safeName(issueKey(row))}">${compactSummary(row,false,'<span>'+label+'</span>',publicFact?"":"未开售","")}<div class="explanation">${detail}</div></details>`;
 }
+function publicRetainedRows(){
+  if(!board.public_display_snapshot||!isResearchEpoch(board))return [];
+  return (board.board||[]).filter(r=>r.sale_verified===true&&r.official_match_id&&r.forecast_revision&&board.v5_output?.[String(r.official_match_id)]&&epochTime(r.kickoff)>Date.now()&&!closedMatches.has(issueKey(r))&&!r.result&&!r.void&&!onHome(r)).map(r=>({...r,stalePublic:true,line_ranked:false,goal_ranked:false}));
+}
 function renderSaleList(){
   const keys=new Set(homeRanking().map(issueKey));
   const all=archivedFixtures();
@@ -446,6 +450,7 @@ function renderSaleList(){
 
   }
   for(const row of verifiedSaleFacts())if(!all.has(issueKey(row)))all.set(issueKey(row),row);
+  for(const r of publicRetainedRows())if(!all.has(issueKey(r)))all.set(issueKey(r),r);
   const rows=[...all.values()].sort((a,b)=>issueKey(a).localeCompare(issueKey(b)));
   const today=HomeVisual.beijingDay();
   const schedule=currentPublishedSchedule();
@@ -583,9 +588,11 @@ function renderResults(){
     if(!old || (!old.result && !old.void) || r.result || r.void)map.set(k,r);
   }
   // Historical factual archive is display-only. No lock or review is derived from it.
-  const facts=(h.factual_results||[]).filter(r=>validCalendarDay(r.date)&&/^周[一二三四五六日][0-9]{3}$/.test(r.match_no||"")&&/^\d+:\d+$/.test(r.score||"")&&r.result_source==="体彩官方历史完赛档案");
-  const factIds=new Set(facts.map(r=>String(r.official_match_id)));
-  const rows=[...map.values()].filter(r=>!factIds.has(String(r.official_match_id))).concat(facts.map(r=>({...r,factualOnly:true}))).sort((a,b)=>a.match_no.localeCompare(b.match_no));
+  const facts=(h.factual_results||[]).filter(r=>validCalendarDay(r.date)&&/^周[一二三四五六日][0-9]{3}$/.test(r.match_no||"")&&/^\d+:\d+$/.test(r.score||"")&&(r.result_source==="体彩官方历史完赛档案"||(r.public_fact_verified===true&&typeof r.result_source==="string"&&/^https:\/\/(?:aleagues\.com\.au|macarthurfc\.com\.au|www\.skysports\.com)\//.test(r.result_source))));
+  const confirmedIds=new Set([...map.values()].filter(r=>r.official_confirmation===true&&r.result&&r.score).map(r=>String(r.official_match_id)));
+  const factualOnly=facts.filter(r=>!confirmedIds.has(String(r.official_match_id)));
+  const factIds=new Set(factualOnly.map(r=>String(r.official_match_id)));
+  const rows=[...map.values()].filter(r=>!factIds.has(String(r.official_match_id))).concat(factualOnly.map(r=>({...r,factualOnly:true}))).sort((a,b)=>a.match_no.localeCompare(b.match_no));
   const resultDay=r=>r.factualOnly?r.date:issueDate(r);
   closedMatches = new Set(rows.filter(r => r.result || r.void).map(issueKey));
   const days=[...new Set(rows.map(resultDay))].sort();
@@ -601,7 +608,7 @@ function renderResults(){
   document.getElementById("resultCount").textContent = selected.length+" 场";
   document.getElementById("resultSplit").textContent=recordLabel(resultDate);
   const caveat=document.querySelector(".results-panel .source-caveat");
-  if(caveat)caveat.textContent=selected.some(r=>r.result_source)?"含开奖公告交叉核对赛果，最终以体彩官方公告为准":"常规时间比分，最终以体彩公告为准";
+  if(caveat)caveat.textContent=selected.some(r=>r.public_fact_verified)?"比分已核对；SP及结算以体彩官方公告为准":selected.some(r=>r.result_source)?"含开奖公告交叉核对赛果，最终以体彩官方公告为准":"常规时间比分，最终以体彩公告为准";
   const root=document.getElementById("resultsList");
   const posterButton=document.getElementById("showReviewPoster");
   const inWindow=withinReviewDays(resultDate,5);
@@ -1916,6 +1923,7 @@ function renderGoals(){
   const fixtures=new Map(saleRows().filter(onHome).map(r=>[issueKey(r),r]));
   for(const r of board.goal_fixtures||[])if(onHome(r))fixtures.set(issueKey(r),{...fixtures.get(issueKey(r)),...r});
   if(!mixed&&typeof verifiedSaleFacts==="function")for(const r of verifiedSaleFacts())if(!fixtures.has(issueKey(r)))fixtures.set(issueKey(r),r);
+  if(!mixed)for(const r of publicRetainedRows())if(!fixtures.has(issueKey(r)))fixtures.set(issueKey(r),r);
   if(!mixed)for(const r of selectedArchive){
     const lock=savedRow("market_locks",r);
     fixtures.set(issueKey(r),{...r,line_ranked:!!lock?.rank_line,goal_ranked:!!lock?.rank_goal});

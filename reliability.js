@@ -110,9 +110,15 @@
         const api = leg.api_fixture_id ? `API ${leg.api_fixture_id}` : "API身份未知";
         return `<div>${leg.match_no || ""} ${leg.home}（主） vs ${leg.away}（客） · ${leg.play === "had" ? "胜平负" : leg.play === "hhad" ? "让球" : (leg.play_label || leg.play)}${line} · 选择 ${(leg.pick_labels || []).join("/")} · 概率 ${pct(leg.p)} · 参考SP ${quotes} · ${api}</div>`;
       }).join("");
+      const widthCount=Array.isArray(row.widths)?row.widths.reduce((n,w)=>n*w,1):0;
+      const baseCost=Number(row.cost_yuan), baseMax=Number(row.possible_max_yuan);
+      const priced=widthCount>0&&row.possible_max_yuan!=null&&Number.isFinite(baseMax)&&baseMax>=0&&Math.abs(baseCost-widthCount*2)<0.01;
+      const cost=widthCount*100, maximum=priced?Math.round(baseMax*5000)/100:null;
+      const topRate=priced?((maximum-cost)/cost*100):null;
+      const shown=priced?'<p class="reliability-pick-row"><span>理论最高返还 '+yuan(maximum)+'</span><strong>最高净收益率 '+(topRate>=0?'+':'')+topRate.toFixed(1)+'%</strong></p>':'<p>理论返还及收益率待报价</p>';
       return `<article class="reliability-event reliability-combo">
-        <b title="各场方向以主队为准">${title || "组合资料不足"}</b>
-        ${fold("组合与结算详情", `<p>状态：${row.status || "观察/未达验收"}</p><p>${row.width_class || ""} · 模拟成本 ${yuan(row.cost_yuan)} · 理论最高 ${yuan(row.possible_max_yuan)}（非实兑）</p><p>实际返还 ${row.actual_return_yuan == null ? "待结算/N/A" : yuan(row.actual_return_yuan)}</p>${legs}<p>基本注 ${row.combo_count ?? "—"} · 参考报价 · 可能最低 ${row.possible_min_yuan == null ? "N/A" : yuan(row.possible_min_yuan)} · ROI ${row.roi || "N/A"}</p>`)}
+        <b title="各场方向以主队为准">${title || "组合资料不足"}</b>${shown}
+        ${fold("组合与结算详情", `<p>状态：${row.status || "观察/未达验收"}</p><p>${row.width_class || ""} · 模拟成本 ${yuan(cost)} · 理论最高 ${maximum==null?"N/A":yuan(maximum)}（非实兑）</p><p>实际返还 ${row.actual_return_yuan == null ? "待结算/N/A" : yuan(row.actual_return_yuan)}</p>${legs}<p>基本注 ${row.combo_count ?? "—"} · 参考报价 · 可能最低 ${row.possible_min_yuan == null ? "N/A" : yuan(row.possible_min_yuan)} · ROI ${row.roi || "N/A"}</p>`)}
       </article>`;
     }).join("");
   }
