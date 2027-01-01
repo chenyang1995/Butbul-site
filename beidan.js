@@ -269,6 +269,14 @@ function summaryAnalysis(row,phase,marks={}){
  return '<span class="bd-match-info" title="已保存的赛前研究参考，未通过长期收益验证；无记录的项目不显示">'+
   (a?'<span class="bd-analysis-line"><small>'+(phase==="finished"?"赛前锁定":"参考")+'</small> '+a+'</span>':"")+(b?'<span class="bd-analysis-line">'+(!a?'<small>'+(phase==="finished"?"赛前锁定":"参考")+'</small> ':"")+b+'</span>':"")+'</span>';
 }
+function originalBoardRank(row,phase){
+ if(phase!=="upcoming"||row.publicPreview)return null;
+ const o=doc?.board?.formal_rank?.[row.id];
+ if(!o||!["A","B"].includes(o.grade)||!["3","1","0"].includes(o.option)||Date.parse(o.valid_until)<=Date.now())return null;
+ if(o.play==="RQSPF"&&Number(o.line)!==Number(row.line))return null;
+ const dir=o.play==="RQSPF"?{"3":"让胜","1":"让平","0":"让负"}:{"3":"胜","1":"平","0":"负"};
+ return {...o,direction:dir[o.option]};
+}
 function fixture(row,phase,highlight=null){
  const kickoff=String(row.kickoff||"").slice(11,16);
  const cutoff=String(row.cutoff||"").slice(11,16);
@@ -279,8 +287,9 @@ function fixture(row,phase,highlight=null){
  const selection=picked?label[picked.market]+" · "+picked.picks.map(p=>p.label).join("/"):"";
  const v5on=v5PreviewOn();
  const marks=!v5on&&phase==='upcoming'&&!row.publicPreview?(typeof highlight==='string'?{handicap:highlight}:highlight||{}):{};
- const marked=!v5on&&Object.values(marks).some(Boolean);
- const rowOdds=summarySp(row,marks.handicap??null,phase);
+ const originalRank=originalBoardRank(row,phase);
+ const marked=Boolean(originalRank)||(!v5on&&Object.values(marks).some(Boolean));
+ const rowOdds=summarySp(row,originalRank?.option??marks.handicap??null,phase);
  const info=summaryAnalysis(row,phase,marks);
  const score=row.status==="void"?"作废":phase==="finished"?fixtureScore(row):"";
  const scoreState=phase==="finished"?fixtureScoreState(row):"";
@@ -291,7 +300,7 @@ function fixture(row,phase,highlight=null){
  const v5=v5on?v5Row(row):null;
  if(!blocks&&!context&&!v5&&!v5on)return `<div class="bd-fixture bd-match-row bd-match-${phase}"><div class="bd-match-summary">${header}</div></div>`;
  return `<details class="bd-fixture bd-match-row bd-match-${phase}${marked?" bd-recommended":""}" data-match="${esc(row.id)}"${openMatches.has(row.id)?" open":""}>
- <summary class="bd-match-summary">${header}${marked?'<span class="rank-card bd-match-qualifier" title="研究观察候选，未验证长期收益"><span class="rank-card-kicker">推荐</span><span class="rank-card-note">观察</span></span>':'<span class="bd-match-arrow" aria-hidden="true">›</span>'}</summary>
+ <summary class="bd-match-summary">${header}${originalRank?'<span class="rank-card bd-match-qualifier" title="原榜V2，非V5正式排名"><span class="rank-card-kicker">'+esc(originalRank.grade)+' 上榜</span><span class="rank-card-note">原榜</span><b>'+esc(originalRank.direction)+'</b></span>':marked?'<span class="rank-card bd-match-qualifier" title="研究观察候选，未验证长期收益"><span class="rank-card-kicker">推荐</span><span class="rank-card-note">观察</span></span>':'<span class="bd-match-arrow" aria-hidden="true">›</span>'}</summary>
  <div class="bd-expanded-market"><p class="bd-time">开赛 ${esc(kickoff||"—")} · SP 为参考值</p>${!v5on&&phase==="upcoming"&&doc?.board?.prediction_details?.[row.id]?"<p>"+esc(doc.board.prediction_details[row.id])+"</p>":""}${context?northDisplayProbabilities(context):''}${v5on&&typeof northV5Research==="function"?northV5Research(v5||{status:"grey",reasons:["无V5资料"]},marketView):''}${blocks||''}</div>
  </details>`;
 }
