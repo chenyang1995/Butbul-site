@@ -179,24 +179,31 @@ function homeLiveDirections(row,pick) {
   if(goal) bits.push('<span class="home-line-direction home-goal-direction rec-mark">进球数 '+safeName(goal.label)+'</span>');
   return bits.join("")||"暂无赛前推荐";
 }
+function stabilityObservation(r){
+  const o=board.stability_observation;
+  if(!o||o.observation_only!==true||o.snapshot_id!==board.snapshot_id||o.rule!=="SA58-12-SB50-8-price1.20-v1"||r.archived||r.saleFactOnly||!onHome(r))return null;
+  const row=o.rows?.[String(r.official_match_id)];
+  return row&&["SA","SB"].includes(row.level)&&row.forecast_revision===r.forecast_revision?row:null;
+}
 function homeGradeBadge(r,on,rankVisible=true) {
   if(!rankVisible || r.archived || r.saleFactOnly) return "";
-  const grade=r.home_rank_grade;
-  if(on ? !["A","B"].includes(grade) : grade!=="C") return "";
-  const label=grade==="C"?"次选":grade+" 上榜";
+  const observation=stabilityObservation(r);
+  if(!on||!observation)return "";
+  const label=observation.level+" 观察";
   const raw=r.home_rank_score!=null&&r.home_rank_score!==""&&Number.isFinite(Number(r.home_rank_score))?Number(r.home_rank_score):null;
   const legacy=r.confidence!=null&&r.confidence!==""&&Number.isFinite(Number(r.confidence))?Number(r.confidence):null;
   // Native directional scores are contractually in [-10,+10]; map to [0,100] for display only.
   const display=raw!=null&&raw>=-10&&raw<=10?Math.round((raw+10)*5):raw==null?legacy:null;
   const number=display==null?"":display.toFixed(0)+"分";
-  const description=raw!=null?"方向排序分 "+raw.toFixed(1)+"，线性换算：(原分+10)×5，非概率、非评级依据":"综合分";
+  const description="观察中，尚未通过可靠性验收；"+(raw!=null?"原方向排序分 "+raw.toFixed(1)+"，线性换算：(原分+10)×5，非概率、非评级依据":"原评分未保存");
   return '<span class="rank-card'+(number?' rank-card-scored':' rank-card-plain')+'" aria-label="'+label+(number?'，显示评分 '+number:'')+'" title="'+description+'">'+
     '<span class="rank-card-kicker">'+label+'</span>'+(number?'<b class="rank-card-score">'+number+'</b>':'')+'</span>';
 }
 function fixtureLine(r,on,rankVisible=true) {
-  const fallback = r.line_fallback;
+  const observation=stabilityObservation(r);
+  const fallback = observation?null:r.line_fallback;
   if(fallback) r={...r,confidence:fallback.score??r.confidence,single_rate:fallback.rate};
-  const pick = fallback ? mixedLabels.hhad[fallback.pick] : r.single_pick?.[0] || r.pick?.[0];
+  const pick = observation?observation.direction:fallback?mixedLabels.hhad[fallback.pick]:r.single_pick?.[0]||r.pick?.[0];
   const odds = r.odds || {};
 
   const other = ["主胜","平","客胜"].find(name=>!(r.pick||[]).includes(name));
@@ -204,12 +211,12 @@ function fixtureLine(r,on,rankVisible=true) {
 
   const goal = homeGoalLabel(r);
 
-  const choices = r.archived ? briefReview(r,[0,1,2],true) : homeLiveDirections(r,pick)+(r.stalePublic?"<span>上次有效推测 · 待刷新</span>":"");
-  const originalDetail=r.archived ? "" : r.line_fallback
+  const choices = r.archived ? briefReview(r,[0,1,2],true) : homeLiveDirections(observation?{...r,line_fallback:null,single_pick:[observation.direction],pick:[observation.direction,observation.second]}:r,pick)+(r.stalePublic?"<span>上次有效推测 · 待刷新</span>":"");
+  const originalDetail=r.archived ? "" : observation ? "首选 "+observation.direction+" "+(100*observation.probability).toFixed(2)+"% · 次选 "+observation.second+" · 领先 "+(100*observation.gap).toFixed(2)+"个百分点" : r.line_fallback
     ? "其他玩法原榜，普通方向与进球区间见本卡"
     : `单选 ${safeName(pick||"待定")} ${r.single_rate!=null?r.single_rate+"%":"—"}　双选 ${safeName((r.pick||[]).join(" / ")||"待定")} ${r.dual_rate!=null?r.dual_rate+"%":"—"}`;
 
-  const reason = fallback ? "原榜来自其他玩法，原评级保留，详情见对应专页" : listingReason(r,on,pick);
+  const reason = observation ? observation.reason+"；当时体彩首选报价 "+Number(observation.price).toFixed(2)+"。仅观察，尚未通过可靠性验收；原评分不变。" : fallback ? "原榜来自其他玩法，原评级保留，未入SA/SB观察榜" : listingReason(r,on,pick);
   const info = r.reason || [r.context,r.injury,r.weather,r.lineup].filter(Boolean).join("。") || "暂无详细资料";
   const probs = fallback ? "" :
     r.pick?.length ? ["主胜","平","客胜"].map(name=>`${name} ${r.points?.[name]??"—"}%`).join("　") : "";
@@ -431,7 +438,7 @@ function publicRetainedRows(){
   return (board.board||[]).filter(r=>r.sale_verified===true&&r.official_match_id&&r.forecast_revision&&board.v5_output?.[String(r.official_match_id)]&&epochTime(r.kickoff)>Date.now()&&!closedMatches.has(issueKey(r))&&!r.result&&!r.void&&!onHome(r)).map(r=>({...r,stalePublic:true,line_ranked:false,goal_ranked:false}));
 }
 function renderSaleList(){
-  const keys=new Set(homeRanking().map(issueKey));
+  const keys=new Set(saleRows().filter(r=>stabilityObservation(r)).map(issueKey));
   const all=archivedFixtures();
   for(const row of saleRows()){
     const k=issueKey(row);
@@ -470,7 +477,7 @@ function renderSaleList(){
   const ranked=r=>rankVisible && !r.saleFactOnly && (r.archived?Boolean(r.listed):keys.has(issueKey(r)));
   const count=rankVisible?group.filter(ranked).length:null;
   renderDailyHero(activeDay,group.length+previewGroup.length,count,group.filter(r=>!r.archived&&(r.saleFactOnly||onHome(r))).length+previewGroup.length);
-  document.getElementById("saleCount").innerHTML=`<b>${recordLabel(activeDay)}　${group.length+previewGroup.length} 场</b>　${rankVisible?(activeDay<today?"曾上榜":"上榜")+" "+count+" 场":"上榜仅展示近15天"}`;
+  document.getElementById("saleCount").innerHTML=`<b>${recordLabel(activeDay)}　${group.length+previewGroup.length} 场</b>　${rankVisible?(activeDay<today?"曾上榜":"观察上榜")+" "+count+" 场":"上榜仅展示近15天"}`;
   const box=document.getElementById("saleList");
   const expanded=new Set([...box.querySelectorAll(".fixture[open]")].map(x=>x.dataset.match));
   const shown=[...group.filter(r=>!onlyListed.checked||ranked(r)).map(r=>({key:issueKey(r),html:r.saleFactOnly?saleFactLine(r):fixtureLine(r,ranked(r),rankVisible)})),...previewGroup.filter(()=>!onlyListed.checked).map(r=>({key:issueKey(r),html:publishedScheduleLine(r)}))];
