@@ -578,7 +578,7 @@ function renderResults(){
     if(!old || (!old.result && !old.void) || r.result || r.void)map.set(k,r);
   }
   // Historical factual archive is display-only. No lock or review is derived from it.
-  const facts=(h.factual_results||[]).filter(r=>validCalendarDay(r.date)&&/^周[一二三四五六日][0-9]{3}$/.test(r.match_no||"")&&/^\d+:\d+$/.test(r.score||"")&&(r.result_source==="体彩官方历史完赛档案"||(r.public_fact_verified===true&&typeof r.result_source==="string"&&/^https:\/\/(?:aleagues\.com\.au|macarthurfc\.com\.au|www\.skysports\.com)\//.test(r.result_source))));
+  const facts=(h.factual_results||[]).filter(r=>validCalendarDay(r.date)&&/^周[一二三四五六日][0-9]{3}$/.test(r.match_no||"")&&/^\d+:\d+$/.test(r.score||"")&&(r.result_source==="体彩官方历史完赛档案"||(r.public_fact_verified===true&&typeof r.result_source==="string"&&(/^https:\/\/(?:aleagues\.com\.au|macarthurfc\.com\.au|www\.skysports\.com)\//.test(r.result_source)||(Array.isArray(r.sources)&&r.sources.includes(r.result_source)&&r.sources.some(s=>typeof s==="string"&&/^https:\/\/www\.footballwebpages\.co\.uk\//.test(s))&&r.sources.some(s=>typeof s==="string"&&/^https:\/\/www\.besoccer\.com\//.test(s)))))));
   const confirmedIds=new Set([...map.values()].filter(r=>r.official_confirmation===true&&r.result&&r.score).map(r=>String(r.official_match_id)));
   const factualOnly=facts.filter(r=>!confirmedIds.has(String(r.official_match_id)));
   const factIds=new Set(factualOnly.map(r=>String(r.official_match_id)));
