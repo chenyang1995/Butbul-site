@@ -1,0 +1,19 @@
+/* Owner-approved 2027-01-02 00:48: consistent controls, typography and spacing only. */
+:root{--ui-row-gap:8px;--ui-control-radius:10px;--ui-control-font:13px;--ui-title-font:14px;--ui-letter:.005em}
+body{letter-spacing:var(--ui-letter)}
+button,input,select,textarea{font-family:inherit;letter-spacing:inherit}
+select:not([multiple]){min-height:34px;font-family:inherit;font-size:var(--ui-control-font);line-height:1.4;border-radius:var(--ui-control-radius);letter-spacing:var(--ui-letter)}
+:is(.reliability-fold,.bd-fold,details.rules,details.why) > summary{font-family:inherit;font-size:var(--ui-control-font);font-weight:500;line-height:1.4;letter-spacing:var(--ui-letter);min-height:34px;padding:7px 10px;box-sizing:border-box}
+#reliabilityPage .reliability-fold summary,#beidanPage .bd-fold>summary{font-size:var(--ui-control-font);line-height:1.4;letter-spacing:var(--ui-letter);min-height:34px;padding:7px 10px}
+#reliabilityPage .reliability-fold{border-radius:var(--ui-control-radius)}
+#reliabilityPage .reliability-current-list{gap:var(--ui-row-gap);margin:8px 0}
+#reliabilityPage .reliability-current-card{margin:0;padding:9px 10px}
+#reliabilityPage .reliability-combo{margin:8px 0;padding:9px 10px}
+#reliabilityPage .reliability-match-header>b,#reliabilityPage .reliability-combo>b{font-size:var(--ui-title-font);letter-spacing:var(--ui-letter)}
+#reliabilityPage .reliability-pick-row{font-size:13px;letter-spacing:var(--ui-letter)}
+body :is(#saleList,#primary,#goalsList) .compact strong{letter-spacing:var(--ui-letter)}
+#beidanPage .bd-match-row .bd-match-teams strong{letter-spacing:var(--ui-letter);font-size:13.5px}
+#beidanPage .bd-match-row .bd-match-info,#beidanPage .bd-match-row .bd-match-sp{letter-spacing:var(--ui-letter);line-height:1.4}
+#beidanPage .bd-match-row.bd-recommended{border:0;border-radius:9px;box-shadow:inset 4px 0 var(--gold);margin-block:2px;overflow:hidden}
+#beidanPage .bd-match-row.bd-recommended>.bd-match-summary{padding-left:8px}
+@media(max-width:400px){#beidanPage .bd-match-row .bd-match-teams strong{font-size:13px}#beidanPage .bd-match-row .bd-match-info,#beidanPage .bd-match-row .bd-match-sp{font-size:10.5px}}
