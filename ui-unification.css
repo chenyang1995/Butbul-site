@@ -23,12 +23,12 @@ body :is(#saleList,#primary,#goalsList) .compact strong{letter-spacing:var(--ui-
 details > summary{list-style:none;position:relative;cursor:pointer}
 details > summary::-webkit-details-marker{display:none}
 details > summary::marker{content:""}
-details:not(.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary{padding-right:28px!important}
-details:not(.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary::after{
+details:not(.compact,.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary{padding-right:28px!important}
+details:not(.compact,.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary::after{
  content:"›"!important;position:absolute;right:8px;top:50%;transform:translateY(-50%);display:block!important;
  font-family:inherit;font-size:19px;font-weight:600;line-height:1;color:var(--muted);pointer-events:none;margin:0!important
 }
-details[open]:not(.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary::after{transform:translateY(-50%) rotate(90deg)}
+details[open]:not(.compact,.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary::after{transform:translateY(-50%) rotate(90deg)}
 :is(.compact .resultmark i,.bd-compact-chevron,.bd-match-arrow,.paper-compact-chevron,.reliability-row-chevron){
  font-size:19px!important;line-height:1;font-weight:600;font-style:normal;color:var(--muted)!important
 }
