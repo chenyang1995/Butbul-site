@@ -17,3 +17,44 @@ body :is(#saleList,#primary,#goalsList) .compact strong{letter-spacing:var(--ui-
 #beidanPage .bd-match-row.bd-recommended{border:0;border-radius:9px;box-shadow:inset 4px 0 var(--gold);margin-block:2px;overflow:hidden}
 #beidanPage .bd-match-row.bd-recommended>.bd-match-summary{padding-left:8px}
 @media(max-width:400px){#beidanPage .bd-match-row .bd-match-teams strong{font-size:13px}#beidanPage .bd-match-row .bd-match-info,#beidanPage .bd-match-row .bd-match-sp{font-size:10.5px}}
+
+/* Owner 01:06: all disclosure controls follow the homepage right-side chevron.
+   Actual select menus retain their native selection function. */
+details > summary{list-style:none;position:relative;cursor:pointer}
+details > summary::-webkit-details-marker{display:none}
+details > summary::marker{content:""}
+details:not(.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary{padding-right:28px!important}
+details:not(.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary::after{
+ content:"›"!important;position:absolute;right:8px;top:50%;transform:translateY(-50%);display:block!important;
+ font-family:inherit;font-size:19px;font-weight:600;line-height:1;color:var(--muted);pointer-events:none;margin:0!important
+}
+details[open]:not(.fixture,.bd-match-row,.bd-fixture,.paper-combo-compact,.reliability-row-fold)>summary::after{transform:translateY(-50%) rotate(90deg)}
+:is(.compact .resultmark i,.bd-compact-chevron,.bd-match-arrow,.paper-compact-chevron,.reliability-row-chevron){
+ font-size:19px!important;line-height:1;font-weight:600;font-style:normal;color:var(--muted)!important
+}
+#reliabilityPage .linehead>h2#reliabilityTitle{font-family:inherit;font-size:22px;line-height:1.25;font-weight:800;letter-spacing:-.5px;margin:0}
+#reliabilityPage .linehead>.reliability-note{font-size:12px;line-height:1.4;letter-spacing:0;font-weight:500}
+#reliabilityPage h3{font-family:inherit;font-size:16px;line-height:1.35;letter-spacing:0}
+#reliabilityPage .reliability-row-fold{display:block;box-sizing:border-box;padding:0;margin:0;overflow:hidden}
+#reliabilityPage .reliability-combo.reliability-row-fold{margin:8px 0}
+#reliabilityPage .reliability-row-fold>summary{
+ display:grid;grid-template-columns:minmax(0,1fr) 13px;align-items:center;gap:8px;
+ min-height:44px;padding:9px 10px;box-sizing:border-box;background:transparent;border:0
+}
+#reliabilityPage .reliability-row-fold>summary::after{content:none!important}
+#reliabilityPage .reliability-row-main{min-width:0;margin:0;line-height:1.4}
+#reliabilityPage .reliability-row-main>b,#reliabilityPage .reliability-match-header>b{display:block;font-size:17px;line-height:1.4;font-weight:700;letter-spacing:-.2px}
+#reliabilityPage .reliability-row-main .reliability-pick-row{font-size:12px;line-height:1.55;letter-spacing:.012em;gap:6px;margin:3px 0}
+#reliabilityPage .reliability-row-main .reliability-status{font-size:11px;line-height:1.4}
+#reliabilityPage .reliability-row-chevron{display:block;justify-self:end;text-align:center}
+#reliabilityPage .reliability-row-fold[open]>summary .reliability-row-chevron{transform:rotate(90deg)}
+#reliabilityPage .reliability-row-fold>.reliability-fold-body{border-top:1px solid var(--line);padding:9px 10px 10px;margin:0;font-size:12px;line-height:1.5}
+#reliabilityPage .reliability-row-fold>.reliability-fold-body>h4{font-size:12px;font-weight:600;color:var(--soft);margin:0 0 5px}
+#reliabilityPage .reliability-fold>summary{font-size:13px;font-weight:600;line-height:1.4;min-height:34px}
+@media(max-width:960px){#reliabilityPage .linehead>h2#reliabilityTitle{font-size:20px}}
+@media(max-width:540px){
+ #reliabilityPage .reliability-row-main>b,#reliabilityPage .reliability-match-header>b{font-size:17px}
+ #reliabilityPage h3{font-size:14px}
+ #reliabilityPage .reliability-row-main .reliability-pick-row{font-size:12px}
+ #reliabilityPage .reliability-match-header{gap:3px 6px}
+}

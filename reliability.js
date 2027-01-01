@@ -48,12 +48,12 @@
         ? `<p>让球：未知 · ${hhad.reason || "缺玩法、让球线或概率"}</p>`
         : `<p class="reliability-pick-row"><span><span class="reliability-pick-label">让球${signed == null ? "（未知）" : "（" + signed + "）"}</span>${handicapPicks}</span><strong>${pct(hhad.p)}</strong></p>`;
       const identityNote = row.api_fixture_id ? "身份已核" : "API身份未知";
-      return `<article class="reliability-event reliability-current-card">
-        <div class="reliability-match-header"><b title="方向以主队为准">${row.match_no || ""} ${row.home || ""} vs ${row.away || ""}</b>
+      return `<details class="reliability-event reliability-current-card reliability-row-fold">
+        <summary title="展开数据详情"><div class="reliability-row-main"><div class="reliability-match-header"><b title="方向以主队为准">${row.match_no || ""} ${row.home || ""} vs ${row.away || ""}</b>
         <span class="reliability-status">${row.status === "unknown" ? "观察/未达验收" : (row.reliability_status || "观察/未达验收")}</span></div>
-        ${hadBody}${hhadBody}
-        ${fold("数据详情", `<p>${row.league || ""} · 开球 ${row.kickoff || "未知"} · ${identityNote}</p><p>胜平负：${quoteLine(row.had_quotes)}</p><p>让球：${quoteLine(row.hhad_quotes)}</p><p>报价时点 ${row.quote_at || "未知"} · 官方ID ${row.official_match_id || "未知"} · API ${row.api_fixture_id || "未知"}</p><p>参考报价；样本及校准见历史研究。</p>`)}
-      </article>`;
+        ${hadBody}${hhadBody}</div><i class="reliability-row-chevron" aria-hidden="true">›</i></summary>
+        <div class="reliability-fold-body"><h4>数据详情</h4><p>${row.league || ""} · 开球 ${row.kickoff || "未知"} · ${identityNote}</p><p>胜平负：${quoteLine(row.had_quotes)}</p><p>让球：${quoteLine(row.hhad_quotes)}</p><p>报价时点 ${row.quote_at || "未知"} · 官方ID ${row.official_match_id || "未知"} · API ${row.api_fixture_id || "未知"}</p><p>参考报价；样本及校准见历史研究。</p></div>
+      </details>`;
     }).join("");
   }
 
@@ -116,10 +116,10 @@
       const cost=widthCount*100, maximum=priced?Math.round(baseMax*5000)/100:null;
       const topRate=priced?((maximum-cost)/cost*100):null;
       const shown=priced?'<p class="reliability-pick-row"><span>理论最高返还 '+yuan(maximum)+'</span><strong>最高净收益率 '+(topRate>=0?'+':'')+topRate.toFixed(1)+'%</strong></p>':'<p>理论返还及收益率待报价</p>';
-      return `<article class="reliability-event reliability-combo">
-        <b title="各场方向以主队为准">${title || "组合资料不足"}</b>${shown}
-        ${fold("组合与结算详情", `<p>状态：${row.status || "观察/未达验收"}</p><p>${row.width_class || ""} · 模拟成本 ${yuan(cost)} · 理论最高 ${maximum==null?"N/A":yuan(maximum)}（非实兑）</p><p>实际返还 ${row.actual_return_yuan == null ? "待结算/N/A" : yuan(row.actual_return_yuan)}</p>${legs}<p>基本注 ${row.combo_count ?? "—"} · 参考报价 · 可能最低 ${row.possible_min_yuan == null ? "N/A" : yuan(row.possible_min_yuan)} · ROI ${row.roi || "N/A"}</p>`)}
-      </article>`;
+      return `<details class="reliability-event reliability-combo reliability-row-fold">
+        <summary title="展开组合与结算详情"><div class="reliability-row-main"><b title="各场方向以主队为准">${title || "组合资料不足"}</b>${shown}</div><i class="reliability-row-chevron" aria-hidden="true">›</i></summary>
+        <div class="reliability-fold-body"><h4>组合与结算详情</h4><p>状态：${row.status || "观察/未达验收"}</p><p>${row.width_class || ""} · 模拟成本 ${yuan(cost)} · 理论最高 ${maximum==null?"N/A":yuan(maximum)}（非实兑）</p><p>实际返还 ${row.actual_return_yuan == null ? "待结算/N/A" : yuan(row.actual_return_yuan)}</p>${legs}<p>基本注 ${row.combo_count ?? "—"} · 参考报价 · 可能最低 ${row.possible_min_yuan == null ? "N/A" : yuan(row.possible_min_yuan)} · ROI ${row.roi || "N/A"}</p></div>
+      </details>`;
     }).join("");
   }
 
