@@ -294,8 +294,8 @@ function fixture(row,phase,highlight=null){
  const score=row.status==="void"?"作废":phase==="finished"?fixtureScore(row):"";
  const scoreState=phase==="finished"?fixtureScoreState(row):"";
  const header=`<span class="bd-match-side"><span class="bd-match-number" aria-label="北单 ${String(row.no).padStart(3,"0")}">${String(row.no).padStart(3,"0")}</span><span class="bd-match-meta"><b>${esc(row.league)}</b><span>${esc(kickoff||"—")}</span>${phase==="playing"?'<span class="bd-playing-label">进行中</span>':canPick?'<span class="bd-sale-status">在售</span>':""}</span></span>
- <span class="bd-match-teams"><strong>${esc(row.home)}</strong><em>${esc(score|| (phase==="finished"?"待核对":"VS"))}</em><strong>${esc(row.away)}</strong></span>
- ${scoreState?'<span class="bd-score-state">'+esc(scoreState)+'</span>':""}${info}${rowOdds}${selection?`<span class="bd-match-selection">${esc(selection)}</span>`:""}`;
+ <span class="bd-match-teams"><strong>${esc(row.home)}</strong><em>${esc(score|| (phase==="finished"?"待核对":"VS"))}</em><strong>${esc(row.away)}</strong>${scoreState?'<small class="bd-inline-score-state" title="'+esc(publicScoreFor(row)?"公开比分已交叉核对，官方SP待补":scoreState)+'">'+esc(scoreState)+'</small>':""}</span>
+ ${info}${rowOdds}${selection?`<span class="bd-match-selection">${esc(selection)}</span>`:""}`;
  const context=v5on?null:doc?.board?.display_probabilities?.[row.id];
  const v5=v5on?v5Row(row):null;
  if(!blocks&&!context&&!v5&&!v5on)return `<div class="bd-fixture bd-match-row bd-match-${phase}"><div class="bd-match-summary">${header}</div></div>`;
@@ -313,9 +313,9 @@ function fixtureScore(row){
 }
 function fixtureScoreState(row){
  if(row.status==="void")return "官方作废";
- if(row.status==="settled")return "官方已开奖";
- if(publicScoreFor(row))return "公开核对比分 · 待开奖";
- return "比分待核对 · 待开奖";
+ if(row.status==="settled")return "已开奖";
+ if(publicScoreFor(row))return "待补SP";
+ return "比分待核对";
 }
 function measureScroll(el){
  if(!el.classList.contains("bd-scroll-list")||!el.children[7])return;

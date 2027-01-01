@@ -332,3 +332,10 @@ html.beidan-page-active #refreshBar,html.beidan-page-active #searchToggle{displa
 #beidanPage .bd-match-row .bd-match-qualifier .rank-card-kicker,#beidanPage .bd-match-row .bd-match-qualifier .rank-card-note{font-size:10px}
 #beidanPage .bd-match-row.bd-recommended{border-left:3px solid var(--gold)}
 @media(max-width:400px){#beidanPage .bd-match-row>:is(summary,div).bd-match-summary{grid-template-columns:43px minmax(0,1fr) 37px;gap:4px 5px;padding:8px 4px}#beidanPage .bd-match-row .bd-match-teams strong{font-size:12.5px}#beidanPage .bd-match-row .bd-match-info{font-size:10.5px}#beidanPage .bd-match-row .bd-match-sp{font-size:10.5px}#beidanPage .bd-match-row .bd-match-qualifier.rank-card{width:36px;min-width:32px}}
+
+/* 03:16 owner: compact final-score state, fixed right-edge chevrons. */
+#beidanPage .bd-match-row .bd-inline-score-state{display:inline-block;font-size:10px;line-height:1.2;font-weight:500;color:var(--muted);white-space:nowrap;flex:0 0 auto;align-self:baseline}
+#beidanPage .bd-match-row .bd-match-arrow{grid-area:arrow;justify-self:end;align-self:center;margin-right:2px;width:12px;text-align:center}
+#beidanPage .bd-match-row.bd-match-finished .bd-match-summary{column-gap:7px}
+#beidanPage .bd-match-row .bd-match-teams{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#beidanPage .bd-match-row .bd-match-teams strong{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
