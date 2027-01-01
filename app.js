@@ -189,12 +189,11 @@ function homeGradeBadge(r,on,rankVisible=true) {
   if(!rankVisible || r.archived || r.saleFactOnly) return "";
   const observation=stabilityObservation(r);
   if(!on||!observation)return "";
-  const label=observation.level+" 观察";
-  const raw=r.home_rank_score!=null&&r.home_rank_score!==""&&Number.isFinite(Number(r.home_rank_score))?Number(r.home_rank_score):null;
-  const legacy=r.confidence!=null&&r.confidence!==""&&Number.isFinite(Number(r.confidence))?Number(r.confidence):null;
-  // Native directional scores are contractually in [-10,+10]; map to [0,100] for display only.
-  const display=raw!=null&&raw>=-10&&raw<=10?Math.round((raw+10)*5):raw==null?legacy:null;
-  const number=display==null?"":display.toFixed(0)+"分";
+  const label=observation.level+" 上榜";
+  const raw=observation.score_kind==="original_1X2_direction_score"&&typeof observation.direction_score==="number"&&Number.isFinite(observation.direction_score)?observation.direction_score:null;
+  // Same original score formula, corresponding to the selected ordinary direction.
+  const display=raw!=null&&raw>=-10&&raw<=10?Math.round((raw+10)*5):null;
+  const number=display==null?"待核评分":display.toFixed(0)+"分";
   const description="观察中，尚未通过可靠性验收；"+(raw!=null?"原方向排序分 "+raw.toFixed(1)+"，线性换算：(原分+10)×5，非概率、非评级依据":"原评分未保存");
   return '<span class="rank-card'+(number?' rank-card-scored':' rank-card-plain')+'" aria-label="'+label+(number?'，显示评分 '+number:'')+'" title="'+description+'">'+
     '<span class="rank-card-kicker">'+label+'</span>'+(number?'<b class="rank-card-score">'+number+'</b>':'')+'</span>';
@@ -227,7 +226,7 @@ function fixtureLine(r,on,rankVisible=true) {
   return `<details data-match="${issueKey(r)}" class="fixture compact ${on?"ranked":""}">
     ${compactSummary(r,on,choices,"",homeRowOdds(r),on?homeGradeBadge(r,on,rankVisible):"",on?"":homeGradeBadge(r,on,rankVisible))}
     <div class="explanation">
-      <p>开赛 ${r.kickoff}　${rankVisible?(on?"上榜":"未上榜"):"历史场次"}${r.confidence!=null?"　综合 "+r.confidence+" 分":r.home_rank_score!=null&&Number.isFinite(Number(r.home_rank_score))?"　显示评分 "+Math.round((Number(r.home_rank_score)+10)*5)+"分（原方向排序分 "+Number(r.home_rank_score).toFixed(1)+"，非概率）":""}</p>
+      <p>开赛 ${r.kickoff}　${rankVisible?(on?"上榜":"未上榜"):"历史场次"}${observation?(typeof observation.direction_score==="number"?"　方向评分 "+Math.round((observation.direction_score+10)*5)+"分（原方向排序分 "+observation.direction_score.toFixed(1)+"，非概率）":"　方向评分待核"):r.confidence!=null?"　综合 "+r.confidence+" 分":r.home_rank_score!=null&&Number.isFinite(Number(r.home_rank_score))?"　显示评分 "+Math.round((Number(r.home_rank_score)+10)*5)+"分（原方向排序分 "+Number(r.home_rank_score).toFixed(1)+"，非概率）":""}</p>
       ${rankVisible?`<p><b>${on?"上榜原因":"未上榜原因"}</b>　${r.archived?fallback?.reason||r.why_out||r.reason||"当时未保存理由":reason}</p>`:""}
       ${r.archived?"":probs?"<p><b>胜平负概率</b>　"+safeName(probs)+"</p>":""}
       ${r.archived?"":`<p>${originalDetail}</p>${oddsLine(r)}${goal?`<p><b>进球数</b>　${safeName(goal.label)} · ${goal.pct}%</p>`:""}${riskLine(r,false)}${predictionDetail(r)}${drawBadge}${singleBadge}${whyDrop(r)}`}
@@ -477,7 +476,7 @@ function renderSaleList(){
   const ranked=r=>rankVisible && !r.saleFactOnly && (r.archived?Boolean(r.listed):keys.has(issueKey(r)));
   const count=rankVisible?group.filter(ranked).length:null;
   renderDailyHero(activeDay,group.length+previewGroup.length,count,group.filter(r=>!r.archived&&(r.saleFactOnly||onHome(r))).length+previewGroup.length);
-  document.getElementById("saleCount").innerHTML=`<b>${recordLabel(activeDay)}　${group.length+previewGroup.length} 场</b>　${rankVisible?(activeDay<today?"曾上榜":"观察上榜")+" "+count+" 场":"上榜仅展示近15天"}`;
+  document.getElementById("saleCount").innerHTML=`<b>${recordLabel(activeDay)}　${group.length+previewGroup.length} 场</b>　${rankVisible?(activeDay<today?"曾上榜":"上榜")+" "+count+" 场":"上榜仅展示近15天"}`;
   const box=document.getElementById("saleList");
   const expanded=new Set([...box.querySelectorAll(".fixture[open]")].map(x=>x.dataset.match));
   const shown=[...group.filter(r=>!onlyListed.checked||ranked(r)).map(r=>({key:issueKey(r),html:r.saleFactOnly?saleFactLine(r):fixtureLine(r,ranked(r),rankVisible)})),...previewGroup.filter(()=>!onlyListed.checked).map(r=>({key:issueKey(r),html:publishedScheduleLine(r)}))];
