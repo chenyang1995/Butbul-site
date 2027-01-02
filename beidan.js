@@ -51,7 +51,7 @@ function validNorthPublicResults(data,fixtures,now=Date.now()){
   const at=Date.parse(r.observed_at),kick=Date.parse(r.kickoff);
   if(!Number.isFinite(at)||!Number.isFinite(kick)||at>now||at<kick+90*60*1000) return null;
   const sources=r.sources.filter(x=>{try{const u=new URL(x);return u.protocol==="https:"&&!u.username&&!u.password&&(!u.port||u.port==="443")}catch{return false}});
-  const domains=new Set(sources.map(x=>{const host=new URL(x).hostname.toLowerCase();return ["dongqiudi.com","500.com","sporttery.cn","bjlot.com.cn","footballwebpages.co.uk","besoccer.com"].find(d=>host===d||host.endsWith("."+d))}).filter(Boolean));
+  const domains=new Set(sources.map(x=>{const host=new URL(x).hostname.toLowerCase();return ["dongqiudi.com","500.com","sporttery.cn","bjlot.com.cn","footballwebpages.co.uk","besoccer.com","flashscore.co.uk","fotscore.com"].find(d=>host===d||host.endsWith("."+d))}).filter(Boolean));
   if(sources.length!==r.sources.length||domains.size<2)return null;
   const f=rows.filter(f=>["issue","no","date","home","away","kickoff"].every(k=>f[k]===r[k]));
   if(f.length!==1||f[0].status==="void")return null;
@@ -218,7 +218,7 @@ function v5SummaryAnalysis(row,phase){
  const g=v5Row(row);
  if(!g||g.status!=="V5-research"){
   const why=(g?.reasons||[]).join("、")||"无V5资料";
-  return '<span class="bd-match-info bd-v5-grey" title="北单V5研究资料不足，不回退冒充">北单V5研究 · 灰显 · '+esc(why)+'</span>';
+  return '<span class="bd-match-info bd-v5-grey" title="赛前资料不足，不新增模拟">资料不足 · 暂无推测</span>';
  }
  const tab=marketView||"mixed";
  const line=g.handicap?.line;
@@ -277,6 +277,15 @@ function originalBoardRank(row,phase){
  const dir=o.play==="RQSPF"?{"3":"让胜","1":"让平","0":"让负"}:{"3":"胜","1":"平","0":"负"};
  return {...o,direction:dir[o.option]};
 }
+function previousBoardRank(row,phase){
+ if(phase!=="upcoming"||row.publicPreview||row.status!=="selling"||!(Date.parse(row.cutoff)>Date.now()))return null;
+ const o=doc?.board?.last_valid_rank?.[row.issue+":"+row.no];
+ if(!o||o.status!=="stale_display_only"||o.new_simulation!==false||!["A","B"].includes(o.grade)||!["3","1","0"].includes(o.option)||!(Date.parse(o.valid_until)<=Date.now()))return null;
+ if(o.play==="RQSPF"&&Number(o.line)!==Number(row.line))return null;
+ if(o.play==="1X2"&&Number(row.line)!==0)return null;
+ const dir=o.play==="RQSPF"?{"3":"让胜","1":"让平","0":"让负"}:{"3":"胜","1":"平","0":"负"};
+ return {...o,direction:dir[o.option]};
+}
 function fixture(row,phase,highlight=null){
  const kickoff=String(row.kickoff||"").slice(11,16);
  const cutoff=String(row.cutoff||"").slice(11,16);
@@ -288,6 +297,7 @@ function fixture(row,phase,highlight=null){
  const v5on=v5PreviewOn();
  const marks=!v5on&&phase==='upcoming'&&!row.publicPreview?(typeof highlight==='string'?{handicap:highlight}:highlight||{}):{};
  const originalRank=originalBoardRank(row,phase);
+ const previousRank=originalRank?null:previousBoardRank(row,phase);
  const marked=Boolean(originalRank)||(!v5on&&Object.values(marks).some(Boolean));
  const rowOdds=summarySp(row,originalRank?.option??marks.handicap??null,phase);
  const info=summaryAnalysis(row,phase,marks);
@@ -300,7 +310,7 @@ function fixture(row,phase,highlight=null){
  const v5=v5on?v5Row(row):null;
  if(!blocks&&!context&&!v5&&!v5on)return `<div class="bd-fixture bd-match-row bd-match-${phase}"><div class="bd-match-summary">${header}</div></div>`;
  return `<details class="bd-fixture bd-match-row bd-match-${phase}${marked?" bd-recommended":""}" data-match="${esc(row.id)}"${openMatches.has(row.id)?" open":""}>
- <summary class="bd-match-summary">${header}${originalRank?'<span class="rank-card bd-match-qualifier" title="原榜V2，非V5正式排名"><span class="rank-card-kicker">'+esc(originalRank.grade)+' 上榜</span><span class="rank-card-note">原榜</span><b>'+esc(originalRank.direction)+'</b></span>':marked?'<span class="rank-card bd-match-qualifier" title="研究观察候选，未验证长期收益"><span class="rank-card-kicker">推荐</span><span class="rank-card-note">观察</span></span>':'<span class="bd-match-arrow" aria-hidden="true">›</span>'}</summary>
+ <summary class="bd-match-summary">${header}${originalRank?'<span class="rank-card bd-match-qualifier" title="原榜V2，非V5正式排名"><span class="rank-card-kicker">'+esc(originalRank.grade)+' 上榜</span><span class="rank-card-note">原榜</span><b>'+esc(originalRank.direction)+'</b></span>':previousRank?'<span class="rank-card bd-match-qualifier" title="上次真实原榜，报价待刷新，不属于当前正式资格"><span class="rank-card-kicker">'+esc(previousRank.grade)+' 上次上榜</span><span class="rank-card-note">待刷新</span><b>'+esc(previousRank.direction)+'</b></span>':marked?'<span class="rank-card bd-match-qualifier" title="研究观察候选，未验证长期收益"><span class="rank-card-kicker">推荐</span><span class="rank-card-note">观察</span></span>':'<span class="bd-match-arrow" aria-hidden="true">›</span>'}</summary>
  <div class="bd-expanded-market"><p class="bd-time">开赛 ${esc(kickoff||"—")} · SP 为参考值</p>${!v5on&&phase==="upcoming"&&doc?.board?.prediction_details?.[row.id]?"<p>"+esc(doc.board.prediction_details[row.id])+"</p>":""}${context?northDisplayProbabilities(context):''}${v5on&&typeof northV5Research==="function"?northV5Research(v5||{status:"grey",reasons:["无V5资料"]},marketView):''}${blocks||''}</div>
  </details>`;
 }
@@ -363,9 +373,9 @@ function results(rows){
  if(!$("bdResults")||!$("bdResultCount")||!$("bdDailyReview")||!$("bdDailyLabel"))return;
  const list=resultRows(rows);
  const done=list.filter(r=>r.status==="settled"||r.status==="void");
- const pending=list.length-done.length;
  const publicCount=list.filter(r=>r.status!=="settled"&&r.status!=="void"&&publicScoreFor(r)).length;
- $("bdResultCount").textContent=done.length+" 官方开奖"+(publicCount?" · "+publicCount+" 公开比分":"")+(pending?" · "+pending+" 待开奖":"");
+ const awaiting=list.filter(r=>r.status!=="settled"&&r.status!=="void"&&!publicScoreFor(r)).length;
+ $("bdResultCount").textContent=done.length+" 官方开奖"+(publicCount?" · "+publicCount+" 公开比分":"")+(awaiting?" · "+awaiting+" 无比分":"");
  $("bdResults").innerHTML=list.length?list.map(r=>{
  const sp=Object.keys(label).map(k=>{const m=r.markets?.[k];return m?.status==="settled"?`<span>${esc(label[k])} · ${esc(fmt(k,m.winning))} · SP ${esc(m.display_draw_sp||Number(m.draw_sp).toFixed(2))}</span>`:""}).join("");
  return `<details class="bd-result-detail"><summary class="bd-result"><small>${esc(r.issue)}-${String(r.no).padStart(3,"0")}</small><strong>${esc(r.home)}</strong><b>${r.status==="void"?"作废":esc(fixtureScore(r)||"比分待核对")}</b><strong>${esc(r.away)}</strong></summary><div class="bd-odds bd-result-sp">${sp||esc(fixtureScoreState(r)+" · 等待官方开奖SP")}${northSettlement(r,doc.history.settlement_trace)}</div></details>`
@@ -375,10 +385,20 @@ function results(rows){
  const ids=new Set(list.map(r=>r.id));
  const matchOrders=records.filter(o=>o.legs.length===1&&ids.has(o.legs[0].id));
  const finished=matchOrders.filter(o=>o.settlement?.status==="settled");const hits=finished.filter(o=>o.settlement.hit).length;
- $("bdDailyLabel").textContent=finished.length?`中 ${hits} · 未中 ${finished.length-hits}`:"暂无预测复盘";
+ const obsReview=window.ObservationReview?.ready?ObservationReview.day("BD", currentDate):null;
  const combos=records.filter(o=>o.legs.length>1);
- $("bdDailyReview").innerHTML=list.length?list.map(r=>reviewMatch(r,matchOrders)).join("")+(combos.length?`<h4>组合复盘</h4>${combos.map(orderLine).join("")}`:""):empty("暂无当日复盘。");
- scrollList($("bdDailyReview"),list.length+combos.length);
+ if(finished.length){
+  $("bdDailyLabel").textContent=`中 ${hits} · 未中 ${finished.length-hits}`;
+  $("bdDailyReview").innerHTML=list.length?list.map(r=>reviewMatch(r,matchOrders)).join("")+(combos.length?`<h4>组合复盘</h4>${combos.map(orderLine).join("")}`:""):empty("暂无当日复盘。");
+  scrollList($("bdDailyReview"),list.length+combos.length);
+ }else if(obsReview){
+  $("bdDailyLabel").textContent=ObservationReview.summaryLabel(obsReview);
+  $("bdDailyReview").innerHTML=ObservationReview.auditHtml(obsReview);
+ }else{
+  $("bdDailyLabel").textContent="暂无预测复盘";
+  $("bdDailyReview").innerHTML=list.length?list.map(r=>reviewMatch(r,matchOrders)).join("")+(combos.length?`<h4>组合复盘</h4>${combos.map(orderLine).join("")}`:""):empty("暂无当日复盘。");
+  scrollList($("bdDailyReview"),list.length+combos.length);
+ }
 }
 function orderLine(o){
  const names=o.legs.map(l=>{const r=doc.history.fixtures[l.id];return r?`${r.home} vs ${r.away}`:l.id}).join(" / ");
@@ -555,7 +575,7 @@ async function readNorth(force){
  const readNorthJson=async path=>{
   const response=await fetch("data/"+path+"?t="+Date.now(),{cache:"no-store",mode:"same-origin",redirect:"error"});
   if(!response.ok)throw new Error(String(response.status));
-  return response.json();
+  return window.PublicData180.decode(await response.json());
  };
  const paths=["beidan/board.json","beidan/history.json","beidan/ledger.json","beidan_comparison.json",
   "beidan/public_schedule.json","beidan/public_results.json"];
@@ -750,6 +770,7 @@ window.addEventListener("resize",refreshScrollCaps);
 root.addEventListener("toggle",()=>requestAnimationFrame(refreshScrollCaps),true);
 setInterval(()=>{if(!root.hidden||(simMarket==="beidan"&&simRoot.style.display==="block"))activate()},60000);
 setInterval(()=>{if(!root.hidden&&doc)renderMatches(rowsFor(currentDate),true)},15000);
+window.addEventListener("observation-review-ready",()=>{if(doc&&!root.hidden)render()});
 window.BeidanUI={activate};
 if(location.hash==="#beidan")document.querySelector('.nav button[data-page="beidan"]')?.click();
 if(location.hash==="#beidan-stats"){document.querySelector('.nav button[data-page="beidan"]')?.click();requestAnimationFrame(()=>document.querySelector(".bd-statistics")?.scrollIntoView({block:"start"}))}

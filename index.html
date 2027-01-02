@@ -15,7 +15,7 @@
   })();
 </script>
 <link rel="stylesheet" href="layout.css?v=144">
-<link rel="stylesheet" href="night.css?v=144"><link rel="stylesheet" href="compact.css?v=20270101-handicap-summary-color"><link rel="stylesheet" href="unified.css?v=150h6"><link rel="stylesheet" href="home-visual.css?v=145"><link rel="stylesheet" href="motion.css?v=148"><link rel="stylesheet" href="beidan.css?v=20270102-bdscore131"><link rel="stylesheet" href="theme-glow.css?v=149r7"><link rel="stylesheet" href="paper-combo.css?v=149r6-compact1"><link rel="stylesheet" href="rank-card.css?v=191-unified"><link rel="stylesheet" href="reliability.css?v=20270102-108fix1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="ui-unification.css?v=20270102-0116"></head>
+<link rel="stylesheet" href="night.css?v=144"><link rel="stylesheet" href="compact.css?v=20270102-175-home-flags"><link rel="stylesheet" href="unified.css?v=150h6"><link rel="stylesheet" href="home-visual.css?v=145"><link rel="stylesheet" href="motion.css?v=148"><link rel="stylesheet" href="beidan.css?v=20270102-bdscore131"><link rel="stylesheet" href="theme-glow.css?v=149r7"><link rel="stylesheet" href="paper-combo.css?v=149r6-compact1"><link rel="stylesheet" href="rank-card.css?v=191-unified"><link rel="stylesheet" href="reliability.css?v=20270102-174-single"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="ui-unification.css?v=20270102-0116"></head>
 <body>
 <div class="topbar">
 <header>
@@ -51,7 +51,7 @@
     <div>数据源 <b id="sourceStatus">—</b></div>
     <div id="oddsNotice"></div><div id="quoteAuditDetails" hidden></div>
     <div>数据时间 <span id="clock">—</span> · 在售 <span id="count">—</span></div>
-    <div id="quota"></div>
+    <div id="quota" hidden></div>
     <div><a href="https://github.com/chenyang1995/matchpredict/actions/workflows/scan.yml" target="_blank" rel="noopener noreferrer">后台重新采集竞彩（管理员）</a> · <a href="https://github.com/chenyang1995/matchpredict/actions/workflows/beidan.yml" target="_blank" rel="noopener noreferrer">重新采集北单</a></div><div id="manualRefresh" hidden>上次手动刷新 <span id="manualRefreshTime"></span></div>
   </details>
 </div>
@@ -81,7 +81,7 @@
     </div>
     <div id="custom" role="group" aria-labelledby="comboLabel"></div>
     <div class="quote-settings">
-      <label>倍数 <input id="multiple" type="number" min="1" step="1" value="50" required inputmode="numeric"> 倍</label>
+      <label>倍数 <input id="multiple" type="number" min="1" max="50" step="1" value="50" required inputmode="numeric"> 倍</label>
       <button type="submit" id="calculateCombo" disabled>计算</button>
     </div>
     <div id="customResult" aria-live="polite"></div>
@@ -138,7 +138,7 @@
     <details class="rules" id="comboRatePanel"><summary>串关组合命中率</summary><div id="comboRateCards"></div></details>
     <details class="rules" id="trendPanel"><summary>方向命中趋势与平局复盘</summary><div id="directionTrend"></div><p id="drawSummary"></p></details>
     <details class="rules" id="coveragePanel"><summary>数据覆盖与来源</summary><div id="statsCoverage"></div></details>
-    <details class="rules" id="apiComparePanel"><summary id="apiCompareTitle">API-Football 独立对照</summary><div id="apiCompare"></div></details>
+    <details class="rules" id="apiComparePanel" hidden><summary id="apiCompareTitle">API-Football 独立对照</summary><div id="apiCompare"></div></details>
 
     <p>仅统计有赛前预测且已完场的样本；缺记录不计为未中。</p>
     <details class="rules" id="marketHistory">
@@ -149,13 +149,16 @@
 </section>
 <section id="reliabilityPage" class="reliability-page" hidden aria-labelledby="reliabilityTitle">
   <div class="linehead"><h2 id="reliabilityTitle" class="section-title">可靠性研究</h2><span class="reliability-note">独立观察 · 不保证结果</span></div>
-  <details class="reliability-fold"><summary>规则说明 · 仅供研究</summary><div class="reliability-fold-body"><p class="reliability-disclaimer">可靠队显示当日真实球队、主客、编号、开球、普通胜平负与总进球区间、具体选项和概率。可靠组先保留方向观察；总进球组合须另行独立研究和验收。可靠榜不使用体彩SP高低判断可靠性。当前报价只作参考，用于成本与可能返还；理论最高不是实际兑付。可靠组为2至5串1，每腿最多两个选项，每组至少一场单选；两场禁止2×2。无足够样本时显示观察/未达验收，不把小样本写成已验证，也不构成投注建议。</p></div></details>
-  <div class="rate-tabs" role="group" aria-label="可靠性切换">
+  <div id="reliabilityDate"></div>
+  <div class="rate-tabs reliability-main-tabs" role="group" aria-label="可靠性切换">
     <button type="button" class="active" data-reliability-tab="team" aria-pressed="true">可靠队</button>
-    <button type="button" data-reliability-tab="group" aria-pressed="false">可靠组</button>
+    <button type="button" data-reliability-tab="group" aria-pressed="false">可靠组合</button>
+    <button type="button" data-reliability-tab="single" aria-pressed="false">单关</button>
   </div>
   <div id="reliabilityTeamPanel"></div>
   <div id="reliabilityGroupPanel" hidden></div>
+  <div id="reliabilitySinglePanel" hidden></div>
+  <details class="reliability-fold"><summary>规则说明 · 仅供研究</summary><div class="reliability-fold-body"><p class="reliability-disclaimer">可靠队显示当日真实球队、主客、编号、开球、普通胜平负与总进球区间、具体选项和概率。可靠组先保留方向观察；总进球组合须另行独立研究和验收。可靠榜不使用体彩SP高低判断可靠性。当前报价只作参考，用于成本与可能返还；理论最高不是实际兑付。可靠组为2至5串1，每腿最多两个选项，现有冻结按当时规则展示；2串1的1、2、3、4注方案分开观察，4注仅预留研究展示，无已冻结组合。无足够样本时显示观察/未达验收，不把小样本写成已验证，也不构成投注建议。</p></div></details>
   <p><button type="button" class="desk-link" id="reliabilityToSim">查看模拟研究记录</button></p>
 </section>
 <section id="scoresPage" class="score-page" hidden aria-labelledby="scorePageTitle">
@@ -165,7 +168,7 @@
   <div class="linehead"><h2>模拟投入</h2></div>
   <section class="sheet" id="reliabilityResearchPanel" aria-labelledby="reliabilityResearchTitle">
     <h3 id="reliabilityResearchTitle">可靠研究模拟 · 独立分账</h3>
-    <p class="reliability-disclaimer">仅模拟研究，不使用真实资金。可靠队与可靠组分账统计。逐腿核对比赛、玩法、让球线、选项和报价时点。成本=2元×基本情形数×倍率。可能最高只是理论值，有输则可能最低为0。无真实锁价或官方赛果时收益为 N/A。候选观察不等于已验证可靠。</p>
+    <p class="reliability-disclaimer">仅模拟研究，不使用真实资金。理论奖金不等于实际返还；未完成结算显示待结算。</p>
     <div id="reliabilitySimBody"><p>等待读取可靠性快照</p></div>
     <p><button type="button" class="desk-link" id="reliabilityBackToWindow">返回可靠性窗口</button></p>
   </section>
@@ -258,7 +261,7 @@
 </section>
 
 <dialog id="storeSlip" aria-labelledby="storeTitle">
-  <form method="dialog"><strong id="storeTitle">出票参考单</strong><button aria-label="关闭">×</button></form>
+  <form method="dialog"><strong id="storeTitle">纸面模拟核对单</strong><button aria-label="关闭">×</button></form>
   <div id="storeDetail"></div>
   <div class="slip-image-actions"><a id="saveSlipImage" aria-disabled="true">生成图片中…</a><button type="button" id="shareSlipImage" disabled>分享图片</button></div>
   <button type="button" id="copySlip">复制清单</button>
@@ -269,14 +272,17 @@
   <div class="poster-scroll"><img id="reviewImage" alt="赛前预测与实际赛果对照"></div>
   <div class="poster-actions"><a id="savePoster">保存长图</a><button type="button" id="sharePoster">分享海报</button></div>
 </dialog>
+<script src="public-data-180.js?v=180-verified"></script>
 <script src="daily-review.js?v=158"></script>
 <script src="home-visual.js?v=150h1"></script>
 <script src="combo-audit-ui.js?v=151"></script>
 <script src="paper-combo.js?v=155-compact1"></script>
-<script src="app.js?v=20270102-150allprices"></script>
-<script src="reliability.js?v=20270102-0201"></script>
+<script src="jc-sim-calc.js?v=181-sim"></script>
+<script src="app.js?v=20270102-182-integrated"></script>
+<script src="observation-review.js?v=20270102-155obs"></script>
+<script src="reliability.js?v=20270102-182-integrated"></script>
 <script src="north-paper-combo.js?v=190-north-highlight"></script>
-<script src="beidan.js?v=20270102-bdscore131"></script>
+<script src="beidan.js?v=20270102-182-integrated"></script>
 <script src="motion.js?v=148"></script>
 </body>
 </html>
