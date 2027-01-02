@@ -399,14 +399,14 @@ function verifiedSaleFacts(now=Date.now(),source=board){
        ![quote,offered,kick,cut].every(Number.isFinite)||quote<epochTime(RESEARCH_EPOCH_AT)||offered<epochTime(RESEARCH_EPOCH_AT)||quote>now||offered>now||kick<=now||cut<=now||
        !HomeVisual.withinScheduleHorizon(day,today)||row.started||row.result||row.void||
        (typeof closedMatches!=="undefined"&&closedMatches.has(issueKey(row))))continue;
-    const staleFact=source.sources?.lottery?.ok!==true||now-Math.min(quote,offered)>=1800000||row.sale_fact_status==="stale_official";
+    const staleFact=source.sources?.lottery?.ok!==true||row.sale_fact_status==="stale_official";
     if(staleFact&&source.public_display_snapshot!==true)continue;
     const k=issueKey(row),previous=result.get(k),poolRow=goalByKey.get(k);
     if(previous&&String(previous.official_match_id)!==String(row.official_match_id))continue;
     const sourcePools=poolRow?.sale_verified===true&&String(poolRow.official_match_id)===String(row.official_match_id)&&isResearchEpoch(poolRow)?poolRow.lottery_pools:row.lottery_pools;
     const pools=Object.fromEntries(Object.entries(sourcePools||{}).filter(([,p])=>{
       const at=epochTime(p?.at??row.quote_at);
-      return at<=now&&(staleFact||now-at<1800000);
+      return Number.isFinite(at)&&at<=now;
     }));
     const odds=row.odds||previous?.odds||{};
     const had=pools?.had?.prices||[],hhad=pools?.hhad?.prices||[];

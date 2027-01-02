@@ -38,10 +38,10 @@ function freshResearchOffer(row,now=Date.now()){
   const prices=row.public_only===true&&!row.odds&&!row.lottery_pools?.had?row.lottery_pools?.hhad?.prices:row.odds?[row.odds.home,row.odds.draw,row.odds.away]:row.lottery_pools?.had?.prices;
   const other=row.public_only===true&&row.qualified===false&&[["ttg",8],["crs",31]].some(([key,n])=>{
     const p=row.lottery_pools?.[key];
-    return (p?.combo===true||p?.single===true)&&Array.isArray(p.prices)&&p.prices.length===n&&p.prices.every(v=>Number.isFinite(v)&&v>1)&&epochTime(p.at)<=now&&now-epochTime(p.at)<1800000;
+    return (p?.combo===true||p?.single===true)&&Array.isArray(p.prices)&&p.prices.length===n&&p.prices.every(v=>Number.isFinite(v)&&v>1)&&epochTime(p.at)<=now;
   });
   return [cutoff,kick,...times].every(Number.isFinite)&&Math.min(...times)>=epochTime(RESEARCH_EPOCH_AT)&&Math.max(...times)<=now&&
-    now<cutoff&&cutoff<=kick&&now-Math.min(times[0],times[1])<30*60*1000&&(other||Array.isArray(prices)&&prices.length===3&&prices.every(p=>typeof p==="number"&&Number.isFinite(p)&&p>1));
+    now<cutoff&&cutoff<=kick&&(other||Array.isArray(prices)&&prices.length===3&&prices.every(p=>typeof p==="number"&&Number.isFinite(p)&&p>1));
 }
 function exactResearchMatch(a,b){
   return Boolean(a&&b&&a.match_no&&a.kickoff&&a.home&&a.away&&

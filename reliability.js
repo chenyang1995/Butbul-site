@@ -272,6 +272,18 @@
     return JCSimCalc.scenarioPair(group);
   }
 
+  function scenarioRange(scenes,cost){
+    if (!scenes || cost == null || !Number.isFinite(Number(cost)) || Number(cost)<=0) return null;
+    const hits=Array.isArray(scenes.four)?scenes.four:[scenes.favorite,...(scenes.second==null?[]:[scenes.second])];
+    if(!hits.length||hits.some(v=>v==null||!Number.isFinite(Number(v))||Number(v)<0))return null;
+    const values=hits.map(Number),min=Math.min(...values),max=Math.max(...values),stake=Number(cost);
+    const signed=(v,decimals,unit)=>(v>=0?"+":"")+v.toFixed(decimals)+unit;
+    const format=(lo,hi,n,unit)=>signed(lo,n,unit)+(lo===hi?"":" 至 "+signed(hi,n,unit));
+    return {min,max,hitNetLabel:format(min-stake,max-stake,2,"元"),
+      hitRoiLabel:format((min-stake)/stake*100,(max-stake)/stake*100,1,"%"),
+      grossLabel:yuan(min)+(min===max?"":" 至 "+yuan(max)),missLabel:signed(-stake,2,"元"),
+      netEach:values.map(v=>signed(v-stake,2,"元"))};
+  }
   function scenarioMaximum(scenes){
     return scenes?Math.max(scenes.favorite,scenes.second??0):null;
   }
@@ -335,10 +347,9 @@
     const displayed = [...fixtures].sort((a,b)=>String(a.match_no||"").localeCompare(String(b.match_no||""),"zh-CN",{numeric:true}));
     const displayShape = shapeLabel(displayed) || shape;
     const teamRows = displayed.map(fix => `<div class="compact-pair-leg"><span>${fix.home || ""} vs ${fix.away || ""}</span><strong>${fix.direction || "未知"}${fix.width === 2 && fix.second ? "/" + fix.second : ""}</strong></div>`).join("");
-    const maxROI = Number.isFinite(Number(theo)) && theo != null && cost > 0 ? (Number(theo)-cost)/cost*100 : null;
-    const maxLabel = maxROI == null ? "N/A" : (maxROI >= 0 ? "+" : "") + maxROI.toFixed(1) + "%";
-    const profit = Number.isFinite(Number(theo)) && theo != null && Number.isFinite(Number(cost)) ? Number(theo) - Number(cost) : null;
-    const profitLabel = profit == null ? "N/A" : ((profit >= 0 ? "+" : "") + profit.toFixed(2) + "元");
+    const range = scenarioRange(scenes,cost);
+    const profitLabel = range?.hitNetLabel ?? "N/A";
+    const missLabel = range?.missLabel ?? "N/A";
     const oddsLine = twoResults
       ? displayed.map((fix) => spText(priceOf(fix, fix.direction))).join(" × ")
       : "";
@@ -352,8 +363,8 @@
       : "";
     const sceneText = scenes
       ? (scenes.four
-        ? `<p>冻结参考价反事实，不是实际结算：四种命中返还 ${scenes.four.map((value) => yuan(value)).join(" / ")} · 都未中 0</p>`
-        : `<p>冻结参考价反事实，不是实际结算：首选命中返还 ${yuan(scenes.favorite)}${scenes.second != null ? " · 备选命中返还 " + yuan(scenes.second) : ""} · 都未中 0</p>`)
+        ? `<p>冻结参考价反事实，不是实际结算：四种命中返还 ${scenes.four.map((value) => yuan(value)).join(" / ")} · 逐项净盈亏 ${range?.netEach.join(" / ") ?? "N/A"} · 都未中返还 0、净盈亏 ${missLabel}</p>`
+        : `<p>冻结参考价反事实，不是实际结算：首选命中返还 ${yuan(scenes.favorite)}${scenes.second != null ? " · 备选命中返还 " + yuan(scenes.second) : ""} · 都未中返还 0、净盈亏 ${missLabel}</p>`)
       : `<p>冻结参考价不足，反事实返还 N/A</p>`;
     const sourceLine = observeFour
       ? `${form} · 未验收观察 · 未计入模拟`
@@ -361,11 +372,11 @@
     return `<details class="reliability-event reliability-combo reliability-row-fold">
       <summary title="展开组合与结算详情"><div class="reliability-row-main">
         ${teamRows}
-        <div class="compact-pair-metrics"><span>估计命中 <b>${joint == null ? "N/A" : pct(joint)}</b></span><span>${twoResults ? "理论税前盈亏" : "理论最高税前盈亏"} <b>${profitLabel}</b></span></div>
-        <p class="compact-pair-foot"><span>${observeFour ? "观察成本" : "模拟投入"} ${yuan(cost)} · 理论毛返奖 ${theo == null ? "N/A" : yuan(theo)}${oddsLine ? " · 体彩 " + oddsLine : ""}</span><span>${observeFour ? "观察推荐" : "待赛果结算"}</span></p>
+        <div class="compact-pair-metrics"><span>估计命中 <b>${joint == null ? "N/A" : pct(joint)}</b></span><span>命中净盈亏（理论） <b>${profitLabel}</b></span></div>
+        <p class="compact-pair-foot"><span>${observeFour ? "观察成本" : "模拟投入"} ${yuan(cost)} · 命中毛返奖 ${range?.grossLabel ?? "N/A"}${oddsLine ? " · 体彩 " + oddsLine : ""}</span><span>${observeFour ? "观察推荐" : "待赛果结算"}</span></p>
       </div><i class="reliability-row-chevron" aria-hidden="true">›</i></summary>
       <div class="reliability-fold-body"><h4>组合与结算详情</h4>
-        <p>${sourceLine}</p><p>固定参考价按2元基本注官方舍入后乘倍数计算。理论税前盈亏不是实际返还；命中概率是未校准估计；理论税前盈亏率 ${maxLabel}。${twoResults ? "两场各选一个结果，只有1个基本注（50倍、投入100元）。" : ""}${bets === 3 ? "首选重复不增加事件覆盖。" : ""}${observeFour ? "4注是两场双选的观察推荐，不是主要研究方向，也不新增冻结模拟投入。" : ""}</p>
+        <p>${sourceLine}</p><p>固定参考价按2元基本注官方舍入后乘倍数计算。理论税前盈亏不是实际返还；命中概率是未校准估计；命中税前净盈亏率 ${range?.hitRoiLabel ?? "N/A"}；全部未中净亏 ${missLabel}。${twoResults ? "两场各选一个结果，只有1个基本注（50倍、投入100元）。" : ""}${bets === 3 ? "首选重复不增加事件覆盖。" : ""}${observeFour ? "4注是两场双选的观察推荐，不是主要研究方向，也不新增冻结模拟投入。" : ""}</p>
         ${displayed.map(legLine).join("")}
         <h4>分别结算的基本注</h4>${basicBetLines(group)}
         ${sceneText}${counter}
