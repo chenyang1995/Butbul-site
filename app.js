@@ -2188,7 +2188,7 @@ function mixedOptions(r,m){
   const pool=r.lottery_pools?.[m];
   const line=pool?.line??r.handicap;
   return mixedLabels[m].map((label,i)=>{
-    let price=pool?.prices?.[pool.labels ? pool.labels.indexOf(label) : i];
+    let price=pool?.prices?.[pool.labels ? pool.labels.findIndex(x=>m==="ttg"?String(x).replace(/\s/g,"")===String(label).replace(/\s/g,""):x===label) : i];
     if(!pool && (m==="had"||m==="hhad")){
       const key=(m==="had"?"":"handicap_")+["home","draw","away"][i];
       if(m==="had"||Number(line)===Number(r.handicap)) price=r.odds?.[key];
